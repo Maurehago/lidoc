@@ -7,7 +7,7 @@ import { join } from "path";
 import { mkdir } from "fs/promises";
 import { InfoSchema } from "./infoschema.js";
 import { InfoUITableCol_fields, InfoUIFormField_fields } from "./infoui.js";
-import { DataTable } from "./infodata.js";
+import { DataTable, LockData_fields } from "./infodata.js";
 import { DBDriver } from "./db-driver.js";
 import { error, table } from "console";
 
@@ -19,22 +19,9 @@ import { error, table } from "console";
 
 /**
  * DatenTypen vom Schema
- * @import {ApplicationConfig, ClientServerMessage, Token, DataRows, TableObject, QuestObject, ErrorObject} from "./infodata.js"
+ * @import {ApplicationConfig, ClientServerMessage, Token, LockData, TableObject, QuestObject, ErrorObject} from "./infodata.js"
  */
 
-
-/**
- * Repräsentiert eine aktive Bearbeitungssperre eines Datensatzes (Concurrency Management).
- * Existiert rein In-Memory auf dem Server.
- * @typedef {Object} LockData
- * @property {string} GSID - Eindeutige ID der Sperrung
- * @property {string} driver - ID des betroffenen Treibers
- * @property {string} table - Name der editierten Tabelle
- * @property {string|Array<string>|Array<Array<string>>} ids - Eindeutige ID des Datensatzes (Wert der ID-Spalte)
- * @property {string} username - Name des Benutzers, der den Datensatz aktuell sperrt
- * @property {string} locktime - Uhrzeit des Sperr-Zeitpunkts (LocaleTimeString)
- */
-const LockData_fields = ["gsid", "driverid", "tablename", "recordid", "username", "locktime"];
 
 /** @type {DataTable<LockData>} */
 const LockList = new DataTable("lockdata", [LockData_fields], "gsid");
@@ -127,8 +114,6 @@ async function loadOrInitializeConfig() {
         , isNewSystem: true
         , drivers: []
         , defaultDriverId: null
-        , infoTables: [[...InfoUITableCol_fields]]
-        , infoForms: [[...InfoUIFormField_fields]]
     };
 
     await saveApplicationConfig(freshConfig);
@@ -511,35 +496,37 @@ export class RealtimeServer {
                     // Jedes Mal beim Verbindungsaufbau prüfen wir frisch den Zustand der config.json
                     const currentConfig = await loadOrInitializeConfig();
 
-                    // Initialisierung der ersten Menüspalte für den Browser
-                    const startMenuRows = [["ID", "Label", "TargetType", "Payload"]];
-
-                    // Diese Verwaltungs-Punkte stehen IMMER zur Verfügung, um das System live anzupassen
-                    startMenuRows.push(["sys_schema_edit", "Schema Bearbeitung", "CONFIG_SCHEMA", ""]);
-                    startMenuRows.push(["sys_ui_edit", "UI Darstellung Bearbeiten", "CONFIG_UI", ""]);
-                    startMenuRows.push(["sys_drivers_edit", "Daten-Verbindungen Verwalten", "CONFIG_DRIVERS", ""]);
+                    const driver_list = [["id", "name"]];
 
                     // Erst wenn das System eingerichtet ist, listen wir die echten Datenquellen auf
                     if (!currentConfig.isNewSystem && this.activeDrivers.size > 0) { //
-                        for (const driverCfg of currentConfig.drivers) { //
-                            startMenuRows.push([ //
-                                driverCfg.id, //
-                                `Datenquelle: ${driverCfg.name}`, //
-                                "DRIVER_MAIN", //
-                                driverCfg.id //
-                            ]); //
-                        } //
+                        const driverIds = [...this.activeDrivers.keys()];
+                        for (let i = 0; i < driverIds.length; i++) {
+                            const driver_obj = this.activeDrivers.get(driverIds[i]);
+                            if (driver_obj) {
+                                driver_list.push([driver_obj.id, driver_obj.name])
+                            }
+                        }
                     }
 
                     // Schicke dem Client das initiale State-Paket über den Socket
                     /** @type {ClientServerMessage} */
                     const init_data = {
                         type: "INITIAL_STATE"
-                        //locks: Object.fromEntries(this.activeLocks), // Aktuelle Sperren als Objekt
-                        //id: "root_column",
-                        , targetType: "MENU"
-                        //title: `${currentConfig.appName} - Hauptmenü`,
-                        , payload: currentConfig
+                        , table_objects: {
+                            drivers: {
+                                driver: "APP"
+                                , table: "drivers"
+                                , id_name: "id"
+                                , rows: driver_list
+                            }
+                            , locks: {
+                                driver: "APP"
+                                , table: "locks"
+                                , id_name: "GSID"
+                                , rows: LockList.rows
+                            }
+                        }
                     }
 
                     ws.send(JSON.stringify(init_data));
@@ -609,13 +596,22 @@ export class RealtimeServer {
                                     for (let i = 0; i < objects.length; i++) {
                                         const objectName = objects[i];
                                         const quest_object = quest_objects[objectName];
-                                        const driver = this.activeDrivers.get(quest_object.driver || "");
-                                        if (driver) {
-                                            // Treiber erhält die vollständig ausformulierte Quest mit EXISTS-Kette
-                                            answerTables[objectName] = {
-                                                driver: quest_object.driver
-                                                , rows: await driver.getRows(quest_object)
-                                            };
+
+                                        // Prüfen ob di Anfrage an die APP
+                                        if (quest_object.driver == "APP") {
+                                            // todo: Wenn Treiber
+
+                                            // todo: Wenn Locks
+
+                                        } else {
+                                            const driver = this.activeDrivers.get(quest_object.driver || "");
+                                            if (driver) {
+                                                // Treiber erhält die vollständig ausformulierte Quest mit EXISTS-Kette
+                                                answerTables[objectName] = {
+                                                    driver: quest_object.driver
+                                                    , rows: await driver.getRows(quest_object)
+                                                };
+                                            }
                                         }
                                     }
 
@@ -647,6 +643,11 @@ export class RealtimeServer {
                                         /** @type {string|undefined} */
                                         let lock_id;
 
+                                        // todo: ab hier weiter
+                                        // ID Positionen lesen (DataTable.get_id nachbauen???? oder Classe anlegen????)
+                                        
+                                        // Alle Datenzeilen prüfen
+                                        // for 1 bis ende (1. Zeile enthält spaltennnamen)
 
                                         // Prüfen ob gesperrt
                                         // driver, Tables, ids
@@ -665,7 +666,7 @@ export class RealtimeServer {
                                             answer_tables[objectName] = {
                                                 driver: config.driver
                                                 , table: config.table
-                                                , ids: config.ids
+                                                , id: config.id
                                                 , lock_id
                                                 , error
                                             };
@@ -765,26 +766,26 @@ export class RealtimeServer {
                                     /** @type {Object<string,TableObject>} */
                                     const answer_tables = {};
                                     const object_names = Object.keys(table_objects);
-                                    
+
                                     /** @type {Array<string>} */
                                     const drivers = [];
-                                    
-                                    
+
+
                                     // Alle Treiber ermitteln
                                     for (let i = 0; i < object_names.length; i++) {
                                         const obj_name = object_names[i];
 
                                         // Tabelle Sperren Prüfen ?
                                         const table_object = table_objects[obj_name];
-                                        
+
 
                                         // Treiber lesen
                                         const driverid = table_objects[object_names[i]].driver;
                                         if (driverid && drivers.indexOf(driverid) < 0) {
                                             drivers.push(driverid);
-                                        } 
+                                        }
                                     }
-                                    
+
                                     // für jeden Treiber alle Tabellen zum Speichern schicken
                                     for (let i = 0; i < drivers.length; i++) {
                                         const driver = this.activeDrivers.get(drivers[i]);
@@ -794,7 +795,7 @@ export class RealtimeServer {
                                             // todo: ab hier weiter OK oder nicht OK
                                             if (is_save) {
                                                 // gespeicherte Tabellen als OK Markieren und freigeben
-                                                
+
                                             }
                                         }
                                     }

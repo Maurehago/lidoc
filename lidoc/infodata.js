@@ -45,8 +45,6 @@
  * @property {boolean} isNewSystem - Flag; "true" wenn das System im Zustand "NULL" ist (keine Treiber konfiguriert)
  * @property {Array<DriverConfig>} drivers - Liste aller vom Benutzer eingerichteten Datenquellen
  * @property {string | null} defaultDriverId - Optionaler Standard-Treiber, der beim Start direkt geöffnet wird
- * @property {DataRows} infoTables - Liste mit allen InfoTables
- * @property {DataRows} infoForms - Liste mit Formularen
  */
 
 /**
@@ -99,10 +97,9 @@
  * @property {string} [table] - Der Tabellenname oder bei Datei/Ordner basierten Treibern der Name der Datei. "customers"
  * @property {string|Array<string>} [id_name] - Name der ID-Spalte(n) Name(n)
  * @property {Array<Array<any>>} [rows] - Datenzeilen bei Tabellen Abfragen. 1. Zeile enthält Feldnamen
- * @property {string|Array<string>|Array<Array<string>>} [ids] - Liste mit Datensatz IDs
  * @property {string} [lock_id] - Datensatz sperre. Muss angegeben werden beim Speichern
  * @property {ErrorObject} [error] - Bei Fehler das Fehler Objekt
- */
+*/
 
 
 /**
@@ -128,14 +125,18 @@
  */
 
 /**
- * Repräsentiert eine aktive Bearbeitungssperre eines/mehrerer Datensätze (Concurrency Management).
- * Existiert rein In-Memory.
+ * Repräsentiert eine aktive Bearbeitungssperre eines Datensatzes (Concurrency Management).
+ * Existiert rein In-Memory auf dem Server.
  * @typedef {Object} LockData
- * @property {string} lockKey - Zusammengesetzter Key aus `driverId_tableName_recordId`
- * @property {Array<TableObject>} table_objects - ID des betroffenen Treibers
+ * @property {string} GSID - Eindeutige ID der Sperrung
+ * @property {string} driver - ID des betroffenen Treibers
+ * @property {string} table - Name der editierten Tabelle
+ * @property {string|Array<string>} id - Eindeutige ID des Datensatzes (Wert der ID-Spalte)
  * @property {string} username - Name des Benutzers, der den Datensatz aktuell sperrt
- * @property {string} lockTime - Uhrzeit des Sperr-Zeitpunkts (LocaleTimeString)
+ * @property {string} locktime - Uhrzeit des Sperr-Zeitpunkts (LocaleTimeString)
  */
+export const LockData_fields = ["gsid", "driverid", "tablename", "recordid", "username", "locktime"];
+
 
 
 /**
