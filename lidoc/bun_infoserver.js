@@ -75,6 +75,49 @@ function getConfigFilePath() {
     return join(getProjectFolder(), "config.json");
 }
 
+
+/**
+ * Liefert die Indexes für Spaltennamen zurück
+ * @param {string|Array<string>} colNames - SpaltenNamen nach denen gesucht wird
+ * @param {Array<string>} cols - Spalten in denen gesucht wird
+ * @returns {number|Array<number>} IndexListe der SpaltenNamen
+ */
+function getColIndex(colNames, cols) {
+    /** @type {Array<number>} */
+    const index_list = [];
+    if (Array.isArray(colNames)) {
+        for (let i = 0; i < colNames.length; i++) {
+            index_list.push(cols.indexOf(colNames[i]));
+        }
+        return index_list;
+    } else {
+        // Spalte ist string
+        return cols.indexOf(colNames);
+    }
+}
+
+/**
+ * Liefert die Indexes für Spaltennamen zurück
+ * @param {number|Array<number>} colIndex - SpaltenNamen nach denen gesucht wird
+ * @param {Array<any>} cols - Spalten in denen gesucht wird
+ * @returns {any|Array<any>} IndexListe der SpaltenNamen
+ */
+function getColValues(colIndex, cols) {
+    /** @type {Array<any>} */
+    const index_list = [];
+    if (Array.isArray(colIndex)) {
+        for (let i = 0; i < colIndex.length; i++) {
+            index_list.push(cols[colIndex[i]]);
+        }
+        return index_list;
+    } else {
+        // Spalte ist string
+        return cols[colIndex];
+    }
+}
+
+
+
 /**
  * Speichert die gesamte Anwendungskonfiguration direkt als Datei ab.
  * (Wird nicht durch einen DBDriver geschleust, da rein lokale Benutzer-Einstellung)
@@ -643,52 +686,70 @@ export class RealtimeServer {
                                         /** @type {string|undefined} */
                                         let lock_id;
 
-                                        // todo: ab hier weiter
-                                        // ID Positionen lesen (DataTable.get_id nachbauen???? oder Classe anlegen????)
-                                        
-                                        // Alle Datenzeilen prüfen
-                                        // for 1 bis ende (1. Zeile enthält spaltennnamen)
-
-                                        // Prüfen ob gesperrt
-                                        // driver, Tables, ids
-                                        const lock_object = LockList.find(config);
-                                        if (lock_object) {
-                                            // Auf User Prüfen ? ID
-                                            if (ws.data.username == lock_object.username) {
-                                                // Ist OK
-                                                lock_id = lock_object.GSID;
-                                            } else {
-                                                // bereits gesperrt
-                                                error = { id: "403", message: `Datensatz wird bereits von '${lock_object.username}' bearbeitet (seit ${lock_object.locktime}).` }
+                                        // 
+                                        if (config.id_name && config.rows && config.rows.length > 0) {
+                                            // ID Positionen lesen
+                                            const id_indexes = getColIndex(config.id_name, config.rows[0]);
+                                            
+                                            /** @type {Partial<LockData>} */
+                                            const id_quest = {
+                                                driver: config.driver
+                                                , table: config.table
                                             }
+                                            
+                                            // Alle Datenzeilen prüfen
+                                            // for 1 bis ende (1. Zeile enthält spaltennnamen)
+                                            for (let j = 1; j < config.rows.length; j++) {
+                                                const row = config.rows[j];
+                                                id_quest.id = getColValues(id_indexes, row);
 
-                                            // Antwort ertsellen
-                                            answer_tables[objectName] = {
-                                                driver: config.driver
-                                                , table: config.table
-                                                , id: config.id
-                                                , lock_id
-                                                , error
-                                            };
-                                        } else {
-                                            // Neues Lock_Objekt anlegen
-                                            lock_id = LockList.setObject({
-                                                driver: config.driver
-                                                , table: config.table
-                                                , ids: config.ids
-                                                , username: ws.data.username
-                                                , locktime: new Date().toISOString()
-                                            }, true);
+                                                // Prüfen ob gesperrt
+                                                // driver, Tables, ids
+                                                const lock_object = LockList.find(id_quest);
+                                                if (lock_object) {
+                                                    // Auf User Prüfen ? ID
+                                                    if (ws.data.username == lock_object.username) {
+                                                        // Ist OK
+                                                        lock_id = lock_object.GSID;
+                                                    } else {
+                                                        // bereits gesperrt
+                                                        error = { id: "403", message: `Datensatz wird bereits von '${lock_object.username}' bearbeitet (seit ${lock_object.locktime}).` }
+                                                    }
+        
+                                                    // todo: ab hier weiter
+                                                    // Antwort ertsellen
+                                                    answer_tables[objectName] = {
+                                                        driver: config.driver
+                                                        , table: config.table
+                                                        , id: config.id
+                                                        , lock_id
+                                                        , error
+                                                    };
+                                                } else {
+                                                    // Neues Lock_Objekt anlegen
+                                                    lock_id = LockList.setObject({
+                                                        driver: config.driver
+                                                        , table: config.table
+                                                        , ids: config.ids
+                                                        , username: ws.data.username
+                                                        , locktime: new Date().toISOString()
+                                                    }, true);
+        
+                                                    // Antwort ertsellen
+                                                    answer_tables[objectName] = {
+                                                        driver: config.driver
+                                                        , table: config.table
+                                                        , ids: config.ids
+                                                        , lock_id
+                                                    };
+                                                }
+                                            } // for alle Tabellen Objekte
 
-                                            // Antwort ertsellen
-                                            answer_tables[objectName] = {
-                                                driver: config.driver
-                                                , table: config.table
-                                                , ids: config.ids
-                                                , lock_id
-                                            };
+
+                                            }
                                         }
-                                    } // for alle Tabellen Objekte
+
+
 
                                     // Antwort zurückschicken
                                     answer.type = "DATA";
