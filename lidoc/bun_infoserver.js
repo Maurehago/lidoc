@@ -6,8 +6,8 @@
 import { join } from "path";
 import { mkdir } from "fs/promises";
 import { InfoSchema } from "./infoschema.js";
-import { InfoUITableCol_fields, InfoUIFormField_fields } from "./infoui.js";
-import { DataTable, LockData_fields } from "./infodata.js";
+import { InfoUITableCol_cols, InfoUIFormField_cols } from "./infoui.js";
+import { DataTable, LockData_cols, StateObject_cols } from "./infodata.js";
 import { DBDriver } from "./db-driver.js";
 import { error, table } from "console";
 
@@ -19,12 +19,12 @@ import { error, table } from "console";
 
 /**
  * DatenTypen vom Schema
- * @import {ApplicationConfig, ClientServerMessage, Token, LockData, TableObject, QuestObject, ErrorObject} from "./infodata.js"
+ * @import {ApplicationConfig, ClientServerMessage, Token, LockData, TableObject, QuestObject, ErrorObject, StateObject, DataRows} from "./infodata.js"
  */
 
 
 /** @type {DataTable<LockData>} */
-const LockList = new DataTable("lockdata", [LockData_fields], "gsid");
+const LockList = new DataTable("lockdata", [LockData_cols], "gsid");
 
 
 
@@ -121,7 +121,7 @@ function getColValues(colIndex, cols) {
 /**
  * Speichert die gesamte Anwendungskonfiguration direkt als Datei ab.
  * (Wird nicht durch einen DBDriver geschleust, da rein lokale Benutzer-Einstellung)
- * @param {ApplicationConfig} configData 
+ * @param {ApplicationConfig} configData
  */
 async function saveApplicationConfig(configData) {
     const filePath = getConfigFilePath();
@@ -136,7 +136,7 @@ async function saveApplicationConfig(configData) {
 }
 
 /**
- * Lädt die Konfiguration aus dem Benutzerverzeichnis. 
+ * Lädt die Konfiguration aus dem Benutzerverzeichnis.
  * Wenn noch keine existiert, wird der Zustand "NULL" initialisiert.
  * @returns {Promise<ApplicationConfig>}
  */
@@ -195,10 +195,10 @@ function renderLoginForm(errorMessage = "", nextUrl = "/", reason = "") {
     <body>
         <div class="login-card">
             <h2>Anmelden</h2>
-            
+
             ${infoMessage ? `<div class="info">${infoMessage}</div>` : ''}
             ${errorMessage ? `<div class="error">${errorMessage}</div>` : ''}
-            
+
             <!-- Formular sendet ganz normal per POST an /login -->
             <form method="POST" action="/login" id="loginForm">
                 <!-- Das Feld wird primär vom Server befüllt (z.B. '/') -->
@@ -251,17 +251,17 @@ export class RealtimeServer {
 
         this.sessionTimeout = sessionTimeout;
 
-        /** 
+        /**
          * Instanziierte und aktive Treiber im Speicher des Servers.
          * Key ist die driverId aus der Konfiguration.
-         * @type {Map<string,DBDriver>} 
+         * @type {Map<string,DBDriver>}
          */
         this.activeDrivers = new Map();
 
-        /** 
+        /**
          * Aktive Editier-Sperren im Speicher (In-Memory).
          * Key ist zusammengesetzt aus driverId_tableName_recordId.
-         * @type {Map<string,LockData>} 
+         * @type {Map<string,LockData>}
          */
         this.activeLocks = new Map();
 
@@ -328,10 +328,10 @@ export class RealtimeServer {
 
     // Hilfsfunktion um ein bestimmtes Cookie aus dem Header-String zu lesen
     /**
-     * 
+     *
      * @param {string} cookieString - Cookie Header
      * @param {string} name - Name der Header Eigenschaft
-     * @returns 
+     * @returns
      */
     getCookie(cookieString, name) {
         if (!cookieString) return null;
@@ -380,7 +380,7 @@ export class RealtimeServer {
      * Startet den nativen Bun-HTTP- und WebSocket-Server
      */
     start() {
-        /** @type {Bun.Server<{userId: string, username: string, exp: number}>} */
+        /** type {Bun.Server<{userId: string, username: string, exp: number}>} */
         const server = Bun.serve({
             port: this.port,
             //@ts-ignore
@@ -444,7 +444,7 @@ export class RealtimeServer {
                             status: 303, // 303 See Other zwingt den Browser nach einem POST zu einem sauberen GET-Request
                             headers: {
                                 "Location": new URL(nextUrl, req.url).toString(),
-                                "Set-Cookie": `auth_token=${token.gsid}; Path=/; HttpOnly; SameSite=Strict` // "; Secure" hinzufügen in Echtsystemen 
+                                "Set-Cookie": `auth_token=${token.gsid}; Path=/; HttpOnly; SameSite=Strict` // "; Secure" hinzufügen in Echtsystemen
                             }
                         });
 
@@ -686,17 +686,20 @@ export class RealtimeServer {
                                         /** @type {string|undefined} */
                                         let lock_id;
 
-                                        // 
+                                        //
                                         if (config.id_name && config.rows && config.rows.length > 0) {
                                             // ID Positionen lesen
                                             const id_indexes = getColIndex(config.id_name, config.rows[0]);
-                                            
+
                                             /** @type {Partial<LockData>} */
                                             const id_quest = {
                                                 driver: config.driver
                                                 , table: config.table
                                             }
-                                            
+
+                                            /** @type {DataRows} */
+                                            const state = [StateObject_cols];
+
                                             // Alle Datenzeilen prüfen
                                             // for 1 bis ende (1. Zeile enthält spaltennnamen)
                                             for (let j = 1; j < config.rows.length; j++) {
@@ -715,13 +718,13 @@ export class RealtimeServer {
                                                         // bereits gesperrt
                                                         error = { id: "403", message: `Datensatz wird bereits von '${lock_object.username}' bearbeitet (seit ${lock_object.locktime}).` }
                                                     }
-        
+
                                                     // todo: ab hier weiter
                                                     // Antwort ertsellen
                                                     answer_tables[objectName] = {
                                                         driver: config.driver
                                                         , table: config.table
-                                                        , id: config.id
+                                                        , id_name: config.id_name
                                                         , lock_id
                                                         , error
                                                     };
@@ -730,16 +733,16 @@ export class RealtimeServer {
                                                     lock_id = LockList.setObject({
                                                         driver: config.driver
                                                         , table: config.table
-                                                        , ids: config.ids
+                                                        , id: id_quest.id
                                                         , username: ws.data.username
                                                         , locktime: new Date().toISOString()
                                                     }, true);
-        
+
                                                     // Antwort ertsellen
                                                     answer_tables[objectName] = {
                                                         driver: config.driver
                                                         , table: config.table
-                                                        , ids: config.ids
+                                                        , id: id_quest.id
                                                         , lock_id
                                                     };
                                                 }

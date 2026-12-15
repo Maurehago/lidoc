@@ -1,5 +1,5 @@
 // =========================
-//  Schema und Typen 
+//  Schema und Typen
 // =========================
 // @ts-check
 
@@ -20,7 +20,7 @@ import { DataTable, getGSID, isNumber } from "./infodata.js";
  * @property {boolean} valid - true wenn gültig
  * @property {string} [error] - Fehlermeldung wenn Ungültig
  * @property {string} [property] - Name der geprüften Property
- * @property {Array<ValidError>} [propValids] - Liste mit FehlerObjekten für jede Property 
+ * @property {Array<ValidError>} [propValids] - Liste mit FehlerObjekten für jede Property
  */
 
 // =============== SCHEMA ================
@@ -38,7 +38,7 @@ export const DataTypeArt_names = ["string", "number", "bigint", "boolean", "enum
  * @property {string} test - Der XPath-Ausdruck der Assert-Bedingung (z.B. "sum(PmtInf/CtrlSum) = GrpHdr/CtrlSum")
  * @property {string|undefined} [message] - Optionale Fehlermeldung aus der Dokumentation
  */
-export const AssertType_fields = ["gsid", "object_name", "test", "message"];
+export const AssertType_cols = ["gsid", "object_name", "test", "message"];
 export const AssertType_unique = "gsid";
 
 
@@ -50,7 +50,7 @@ export const AssertType_unique = "gsid";
  * @property {Array<any>} values - WertListe für den EnumTyp
  * @property {string|Array<string>|undefined} [more_enums] - Name einer Property oder Liste mit Properties die den Typ weiterer Enum Einträge im Objekt erlaubt
 */
-export const EnumType_fields = ["name", "values", "more_enums"];
+export const EnumType_cols = ["name", "values", "more_enums"];
 export const EnumTyp_unique = "name";
 
 
@@ -72,7 +72,7 @@ export const EnumTyp_unique = "name";
  * @property {number|string|undefined} [max_exclusive] - Maximalwert kleiner angegebenen Wert (für number, date, time, datetime, range)
  * @property {number|string|undefined} [max_inclusive] - Maximalwert kleiner gleich angegebenen Wert (für number, date, time, datetime, range)
  */
-export const SimpleType_fields = [
+export const SimpleType_cols = [
     "name" // Name des Datentypes
     , "art" // BasisTyp - default "string"
     , "length" // exakte Länge (für string, number(anzahl der zeichen ohne Vorzeichen), object?)
@@ -102,7 +102,7 @@ export const SimpleType_unique = "name";
  * @property {"NO"|"UPDATE"|"NULL"|"DEFAULT"} on_update - Regel für Update
  * @property {"NO"|"DELETE"|"NULL"|"DEFAULT"} on_delete - Regel für Löschen
  */
-export const RefType_fields = ["gsid", "name", "object_name", "object_props", "ref_name", "ref_props", "on_update", "on_delete"];
+export const RefType_cols = ["gsid", "name", "object_name", "object_props", "ref_name", "ref_props", "on_update", "on_delete"];
 export const RefType_unique = "gsid";
 
 
@@ -114,7 +114,7 @@ export const RefType_unique = "gsid";
  * @property {string} object_name - Name des ObjectType
  * @property {Array<string>} object_props - Eigenschaftsnamen(Properties) die zusammen eine Eindeutigkeit ergeben
  */
-export const UniqueType_fields = ["gsid", "name", "object_name", "object_props"];
+export const UniqueType_cols = ["gsid", "name", "object_name", "object_props"];
 export const UniqueType_unique = "gsid";
 
 
@@ -127,12 +127,12 @@ export const UniqueType_unique = "gsid";
  * @property {number} pos - Feld/Spalten Position im Objekt ????
  * @property {string} [prop_type] - Default: "string" - Name des Types der Eigenschaft
  * @property {boolean} [is_list] - Default: false, wenn max -1 oder größer 1 kann die Property nur der "prop_type" sein oder eine Liste von "prop_type"n. true: ist immer eine Liste.
- * @property {number} [min] - Default: 1(erforderlich) - Minimales vorkommen der Spalte. 0: diese Spalte ist optional, -1: Spalte is Auswahlspalte 
- * @property {number} [max] - Default: 1(nur ein mal) -  größer 1: Ist eine Liste mit maximal n Eigenschaften, -1: ist eine unendliche Liste 
+ * @property {number} [min] - Default: 1(erforderlich) - Minimales vorkommen der Spalte. 0: diese Spalte ist optional, -1: Spalte is Auswahlspalte
+ * @property {number} [max] - Default: 1(nur ein mal) -  größer 1: Ist eine Liste mit maximal n Eigenschaften, -1: ist eine unendliche Liste
  * @property {any|undefined} [default] - Optional: Standardwert der Eigenschaft
  * @property {any|undefined} [fix] - Optional: Fixer Wert der Eigenschaft
 */
-export const PropType_fields = ["gsid", "object_name", "name", "pos", "prop_type", "is_list", "min", "max", "default", "fix"];
+export const PropType_cols = ["gsid", "object_name", "name", "pos", "prop_type", "is_list", "min", "max", "default", "fix"];
 export const PropType_unique = "gsid";
 
 
@@ -154,7 +154,7 @@ export const PropType_unique = "gsid";
  * @property {string|Array<string>|undefined} [more_attributes] - Name einer Property oder Liste mit Properties die den Typ weiterer Attribute im Objekt erlaubt
  * @property {string|Array<string>|undefined} [more_properties] - Name einer Property oder Liste mit Properties die den Typ weiterer Properties im Objekt erlaubt
  */
-export const DataType_fields = ["name", "art", "base_name", "simple_types", "id", "more_attributes", "more_properties"];
+export const DataType_cols = ["name", "art", "base_name", "simple_types", "id", "more_attributes", "more_properties"];
 export const DataType_unique = "name";
 
 
@@ -168,7 +168,7 @@ export const DataType_unique = "name";
  * @property {string} [date] - Datum(ISO)
  * @property {string} text - InfoText
 */
-export const InfoText_fields = ["gsid", "type_name", "prop_gsid", "lang", "date", "text"];
+export const InfoText_cols = ["gsid", "type_name", "prop_gsid", "lang", "date", "text"];
 export const InfoText_unique = "gsid";
 
 /**
@@ -188,14 +188,14 @@ export const InfoText_unique = "gsid";
 // =============== ENDE SCHEMA ================
 export class InfoSchema {
     constructor() {
-        this.datatypes = [[...DataType_fields]];
-        this.simpletypes = [[...SimpleType_fields]];
-        this.properties = [[...PropType_fields]];
-        this.uniques = [[...UniqueType_fields]];
-        this.enums = [[...EnumType_fields]];
-        this.refs = [[...RefType_fields]];
-        this.infos = [[...InfoText_fields]];
-        this.asserts = [[...AssertType_fields]]; // XML Schema 1.1
+        this.datatypes = [[...DataType_cols]];
+        this.simpletypes = [[...SimpleType_cols]];
+        this.properties = [[...PropType_cols]];
+        this.uniques = [[...UniqueType_cols]];
+        this.enums = [[...EnumType_cols]];
+        this.refs = [[...RefType_cols]];
+        this.infos = [[...InfoText_cols]];
+        this.asserts = [[...AssertType_cols]]; // XML Schema 1.1
     }
     /** @type {"infoSchema"} */
     infotype = "infoSchema";
@@ -218,7 +218,7 @@ export class InfoSchema {
     /** @type {Array<Array<any>>} */
     infos = [];
     /** @type {Array<Array<any>>}  XML-Schema 1.1*/
-    asserts = []; // Neu hinzugefügt    
+    asserts = []; // Neu hinzugefügt
 };
 
 
@@ -233,7 +233,7 @@ const SchemaList = new Map();
 // -----------
 
 // DataType.simple_types <--1:n-- DataTyp <--1:1--> SimpleType(ist zusätzlich auch als Datentyp angelegt)
-//         . <--1:n-- PropertyType.obect_type (Spalten bei einem DataType.art = "object"|"group") 
+//         . <--1:n-- PropertyType.obect_type (Spalten bei einem DataType.art = "object"|"group")
 //                                .prop_type <--1:1--> DataType (Typ der Spalte)
 
 
@@ -249,29 +249,29 @@ export class Schema {
     version = ""
 
     /** @type {DataTable<RefType>} Liste mit Referenzen Typen */
-    #refList = new DataTable("refs", [RefType_fields], RefType_unique);
+    #refList = new DataTable("refs", [RefType_cols], RefType_unique);
 
     /** @type {DataTable<UniqueType>} Liste mit Unique Typen */
-    #uniqueList = new DataTable("uniques", [UniqueType_fields], UniqueType_unique);
+    #uniqueList = new DataTable("uniques", [UniqueType_cols], UniqueType_unique);
 
     /** @type {DataTable<EnumType>} Liste mit Enum Objekten */
-    #enumList = new DataTable("enums", [EnumType_fields], EnumTyp_unique);
+    #enumList = new DataTable("enums", [EnumType_cols], EnumTyp_unique);
 
     /**  @type {DataTable<SimpleType>} Liste mit DatenTypen */
-    #simpleTypeList = new DataTable("simpletypes", [SimpleType_fields], SimpleType_unique);
+    #simpleTypeList = new DataTable("simpletypes", [SimpleType_cols], SimpleType_unique);
 
 
     /** @type {DataTable<PropertyType>} Liste mit Objekt PropTypen */
-    #propList = new DataTable("properties", [PropType_fields], PropType_unique);
+    #propList = new DataTable("properties", [PropType_cols], PropType_unique);
 
     /** @type {DataTable<DataType>}  Liste aller Typen */
-    #dataTypeList = new DataTable("datatypes", [DataType_fields], DataType_unique);
+    #dataTypeList = new DataTable("datatypes", [DataType_cols], DataType_unique);
 
     /** @type {DataTable<InfoText>} Liste mit InformationsTexten */
-    #infoList = new DataTable("infos", [InfoText_fields], InfoText_unique);
+    #infoList = new DataTable("infos", [InfoText_cols], InfoText_unique);
 
     /** @type {DataTable<AssertType>} Liste mit Asserts */
-    #assertList = new DataTable("asserts", [AssertType_fields], AssertType_unique);
+    #assertList = new DataTable("asserts", [AssertType_cols], AssertType_unique);
 
 
     // Tabellen (ReadOnly) für Listen Funktionen
@@ -344,7 +344,7 @@ export class Schema {
      * Fügt einen zusätzlichen AuswahlTyp im Schema hinzu. (Existiert der SimpleType schon wird kein Neuer hinzugefügt)
      * @param {string} type_name - Name(id) des Types
      * @param {string|Array<string>} multi_type_name - Name(id) des hinzufügenden simplen Datentypes
-     * @returns {string|number|undefined} ID oder Datensatz Position wenn erfolgreich 
+     * @returns {string|number|undefined} ID oder Datensatz Position wenn erfolgreich
      */
     addMultiType(type_name, multi_type_name) {
         const dataType = this.#dataTypeList.getObject(type_name);
@@ -557,7 +557,7 @@ export class Schema {
 
 
     /**
-     * Ändert eine Bestehende Property. GSID muss in den optionen angegeben werden.  
+     * Ändert eine Bestehende Property. GSID muss in den optionen angegeben werden.
      * Es wird kein Objekttyp angelegt.
      * @param {Partial<PropertyType>} options - Geänderte Property Optionen
      * @returns {string} ID wenn erfolgreich
@@ -580,7 +580,7 @@ export class Schema {
     /**
      * Gibt eine Liste von Eigenschaften für ein Object zurück
      * @param {string} object_name - Name das Objektes
-     * @returns {Array<PropertyType>} Gefundene Eigenschaften 
+     * @returns {Array<PropertyType>} Gefundene Eigenschaften
      */
     getObjProperties(object_name) {
         return this.#propList.findAll({ object_name });
@@ -600,7 +600,7 @@ export class Schema {
     /**
      * Registriert einen EnumTyp im Schema
      * @param {Partial<EnumType>} options - Setzt einen SchemaTyp
-     * @param {string} [info] - Optional Infotext 
+     * @param {string} [info] - Optional Infotext
      * @returns {string|undefined} Enum-Name wenn erfolgreich
      */
     setEnum(options, info) {
@@ -903,7 +903,7 @@ export class Schema {
         const dataType = this.#dataTypeList.getObject(typeName);
         if (!dataType) return { valid: true }; // Basis-Fall
 
-        // Bei "multi" alle 
+        // Bei "multi" alle
         if (dataType.art == "multi") {
             const multiTypes = [...dataType?.multi_types || ["string"]];
             let validObj = { valid: true };
@@ -1033,7 +1033,7 @@ export class Schema {
 
 
     /**
-     * 
+     *
      * @returns {InfoSchema}
      */
     toSchemaObj() {
@@ -1056,7 +1056,7 @@ export class Schema {
 
     /**
      * Liefert das Schema als JsonString zurück
-     * @returns {string} schema als JSON-String 
+     * @returns {string} schema als JSON-String
      */
     toString() {
         /** @type {InfoSchema} */
@@ -1091,14 +1091,14 @@ export class Schema {
         this.#name = obj.name || "";
         this.version = obj.version || "";
 
-        this.#dataTypeList = new DataTable("datatypes", obj.datatypes || [DataType_fields], DataType_unique);
-        this.#simpleTypeList = new DataTable("simpletypes", obj.simpletypes || [SimpleType_fields], SimpleType_unique);
-        this.#propList = new DataTable("properties", obj.properties || [PropType_fields], PropType_unique);
-        this.#uniqueList = new DataTable("uniques", obj.uniques || [UniqueType_fields], UniqueType_unique);
-        this.#enumList = new DataTable("enums", obj.enums || [EnumType_fields], EnumTyp_unique);
-        this.#refList = new DataTable("refs", obj.refs || [RefType_fields], RefType_unique);
-        this.#infoList = new DataTable("infos", obj.infos || [InfoText_fields], InfoText_unique);
-        this.#assertList = new DataTable("asserts", obj.asserts || [AssertType_fields], AssertType_unique)
+        this.#dataTypeList = new DataTable("datatypes", obj.datatypes || [DataType_cols], DataType_unique);
+        this.#simpleTypeList = new DataTable("simpletypes", obj.simpletypes || [SimpleType_cols], SimpleType_unique);
+        this.#propList = new DataTable("properties", obj.properties || [PropType_cols], PropType_unique);
+        this.#uniqueList = new DataTable("uniques", obj.uniques || [UniqueType_cols], UniqueType_unique);
+        this.#enumList = new DataTable("enums", obj.enums || [EnumType_cols], EnumTyp_unique);
+        this.#refList = new DataTable("refs", obj.refs || [RefType_cols], RefType_unique);
+        this.#infoList = new DataTable("infos", obj.infos || [InfoText_cols], InfoText_unique);
+        this.#assertList = new DataTable("asserts", obj.asserts || [AssertType_cols], AssertType_unique)
         return true;
     }
 
@@ -1119,7 +1119,7 @@ export class Schema {
     /**
      * Vergleicht dieses Schema (oldSchema) mit einem neuen Schema (newSchema)
      * und gibt alle Unterschiede im InfoData-Format (2D-Arrays) zurück.
-     * 
+     *
      * @param {Schema} newSchema - Das neue Schema zum Vergleich
      * @returns {Object<string,DataRows>} InfoData-Objekt mit der Tabelle "schema_changes"
      */
@@ -1131,7 +1131,7 @@ export class Schema {
         ];
 
         /**
-         * 
+         *
          * @param {any} val - Wert einer Spalte
          * @returns {any}
          */
@@ -1376,4 +1376,3 @@ infoSchema.addProperty("InfoText", "prop_gsid", { min: 0 });
 infoSchema.addProperty("InfoText", "lang", { default: "de", min: 0 });
 infoSchema.addProperty("InfoText", "date", { min: 0 });
 infoSchema.addProperty("InfoText", "text");
-

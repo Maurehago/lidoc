@@ -50,7 +50,7 @@
 /**
  * Alle erlaubten MessageTypen für das System.
  * @typedef {"GET_DATA" | "REQUEST_LOCK" | "RELEASE_LOCK" | "SAVE_DATA"
- * | "DELETE_DATA" | "SAVE_CONFIG" | "INITIAL_STATE" | "LOCK_UPDATED" 
+ * | "DELETE_DATA" | "SAVE_CONFIG" | "INITIAL_STATE" | "LOCK_UPDATED"
  * | "DATA" | "ERROR" | "LOCK_DENIED" | "LOCK_RELEASED"
  * | "SAVE_SUCCESS" | "DATA_MUTATED" | "DELETE_SUCCESS"} MessageType
  */
@@ -62,11 +62,26 @@
 
 
 /**
+ * Fehler Objekt
  * @typedef {Object} ErrorObject
  * @property {string} id - Nummer/ID des Fehlers
  * @property {string} message - FehlerText
  */
+export const ErrorObject_cols = ["id", "message"];
 
+/**
+ * @typedef {Object} StateObject
+ * @property {string} GSID - ID Der Zeile
+ * @property {string} state - Status-/Fehler- Code für diese Zeile
+ * @property {string} [message] - Optionale Nachricht für diese Zeile
+ * @property {string|Array<string>} [id] - Optionale ID für die Erkennung des Datensatzes
+ */
+export const StateObject_cols = ["GSID", "state", "message", "id"];
+export const StateObject_unique = "GSID";
+
+/**
+ * @typedef {Array<StateObject>} States
+ */
 
 /**
  * @typedef {Object} QuestJoin
@@ -97,7 +112,8 @@
  * @property {string} [table] - Der Tabellenname oder bei Datei/Ordner basierten Treibern der Name der Datei. "customers"
  * @property {string|Array<string>} [id_name] - Name der ID-Spalte(n) Name(n)
  * @property {Array<Array<any>>} [rows] - Datenzeilen bei Tabellen Abfragen. 1. Zeile enthält Feldnamen
- * @property {string} [lock_id] - Datensatz sperre. Muss angegeben werden beim Speichern
+ * @property {string|Array<string>} [lock_id] - Datensatz sperre. Muss angegeben werden beim Speichern. Bei mehreren Datensätzen muss die Reihenfolge zusammenpassen.
+ * @property {DataRows} [state] - Status für einen oder mehrere Datensätze
  * @property {ErrorObject} [error] - Bei Fehler das Fehler Objekt
 */
 
@@ -105,9 +121,9 @@
 /**
  * Das einheitliche WebSocket-Nachrichtenformat für die Kommunikation zwischen Client und Server.
  * server:"INITIAL_STATE" -> client // bei erster Verbindung
- * client:"GET_DATA" -> server:"DATA"|"ERROR" -> client 
+ * client:"GET_DATA" -> server:"DATA"|"ERROR" -> client
  * client:"REQUEST_LOCK" -> server:"LOCK_UPDATED" -> app_group // Alle Benutzer werden mit "LOCK_UPDATED" informiert wenn die Sperrung OK ist
- *                          server:"DATA"|"ERROR"|"LOCK_DENIED" -> client 
+ *                          server:"DATA"|"ERROR"|"LOCK_DENIED" -> client
  * client:"RELEASE_LOCK" -> server:"LOCK_UPDATED" -> app_group // Alle Benutzer werden mit "LOCK_UPDATED" informiert das die Sperrung aufgehoben ist
  *                          server:"LOCK_RELEASED_CONFIRMED" -> client
  * client:"SAVE_DATA" ->    server:"SAVE_SUCCESS"|"ERROR" -> client
@@ -135,16 +151,16 @@
  * @property {string} username - Name des Benutzers, der den Datensatz aktuell sperrt
  * @property {string} locktime - Uhrzeit des Sperr-Zeitpunkts (LocaleTimeString)
  */
-export const LockData_fields = ["gsid", "driverid", "tablename", "recordid", "username", "locktime"];
+export const LockData_cols = ["gsid", "driverid", "tablename", "recordid", "username", "locktime"];
 
 
 
 /**
  * Das einheitliche WebSocket-Nachrichtenformat für die Kommunikation zwischen Client und Server.
  * server:"INITIAL_STATE" -> client // bei erster Verbindung
- * client:"GET_DATA" -> server:"DATA"|"ERROR" -> client 
+ * client:"GET_DATA" -> server:"DATA"|"ERROR" -> client
  * client:"REQUEST_LOCK" -> server:"LOCK_UPDATED" -> app_group // Alle Benutzer werden mit "LOCK_UPDATED" informiert wenn die Sperrung OK ist
- *                          server:"DATA"|"ERROR"|"LOCK_DENIED" -> client 
+ *                          server:"DATA"|"ERROR"|"LOCK_DENIED" -> client
  * client:"RELEASE_LOCK" -> server:"LOCK_UPDATED" -> app_group // Alle Benutzer werden mit "LOCK_UPDATED" informiert das die Sperrung aufgehoben ist
  *                          server:"LOCK_RELEASED_CONFIRMED" -> client
  * client:"SAVE_DATA" ->    server:"SAVE_SUCCESS"|"ERROR" -> client
@@ -167,8 +183,8 @@ export const LockData_fields = ["gsid", "driverid", "tablename", "recordid", "us
 // ----------- Lokale DatenTypen ---------------------
 
 
-/** 
- * Callback Funktion die für alle Datensätze ausgeführt wird.  
+/**
+ * Callback Funktion die für alle Datensätze ausgeführt wird.
  * Wenn die Funktion "true" zurückliefert, wird der Datensatz in die neue Liste und Index aufgenommen.
  * @template T
  * @callback CallbackFunction
@@ -179,8 +195,8 @@ export const LockData_fields = ["gsid", "driverid", "tablename", "recordid", "us
  */
 
 
-/** 
- * Callback Funktion die für alle Datensätze ausgeführt wird.  
+/**
+ * Callback Funktion die für alle Datensätze ausgeführt wird.
  * Wenn die Funktion "true" zurückliefert, wird der Datensatz in die neue Liste und Index aufgenommen.
  * @template T
  * @callback GroupFunction
@@ -227,7 +243,7 @@ export function getGSID(large) {
 /**
  * Prüft ob ein Wert eine Zahl ist
  * @param {string} string - Text zum Prüfen
- * @returns 
+ * @returns
  */
 export function isNumber(string) {
     return !isNaN(Number(string));
@@ -354,7 +370,7 @@ export class DataTable {
     /**
      * Prüft ob ein Datensatz mit abgefragter ID bereits in der List ist
      * @param {string} id - ID die gesucht wird
-     * @returns {boolean} 
+     * @returns {boolean}
      */
     has(id) {
         return this.rowMap.has(id);
@@ -391,7 +407,7 @@ export class DataTable {
 
 
     /**
-     * Liefert eine Liste aller Index-Positionen vom angegeben Index oder allen Datensätzen zurück.  
+     * Liefert eine Liste aller Index-Positionen vom angegeben Index oder allen Datensätzen zurück.
      * Existiert der Index nicht, wird eine die ganze Liste zurück gegeben.
      * @param {string|Array<number>} [indexName] - Indexname oder Liste mit PositionsNummern
      * @returns {Array<number>} ID-Liste der Datzensätze
@@ -466,7 +482,7 @@ export class DataTable {
 
 
     /**
-     * Erzeugt eine neue Datenzeile die noch nicht in der Liste angelegt wird. 
+     * Erzeugt eine neue Datenzeile die noch nicht in der Liste angelegt wird.
      * @param {string} [id] - Optional neue ID. Wenn nicht angegeben wird eine GSID generiert
      * @returns {Partial<T>}
      */
@@ -481,7 +497,7 @@ export class DataTable {
 
     /**
      * Liefert einen Datensatz als Objekt zurück
-     * @param {string|number} id - ID oder DatenSatz Position 
+     * @param {string|number} id - ID oder DatenSatz Position
      * @returns {T|undefined} Datensatz als Objekt
      */
     getObject(id) {
@@ -604,7 +620,7 @@ export class DataTable {
 
 
     /**
-     * Fügt einen wert in einer Datensatz-Spalte hinzu. Die Spalte muss ein Array sein oder wird in ein Array umgewandelt. 
+     * Fügt einen wert in einer Datensatz-Spalte hinzu. Die Spalte muss ein Array sein oder wird in ein Array umgewandelt.
      * @param {string|number} row - Zeilennummer oder ID
      * @param {string|number} col - Spaltenname oder Spalten Position
      * @param {any} value - Wert der gespeichert wird
@@ -664,7 +680,7 @@ export class DataTable {
 
 
     /**
-     * Fügt einen wert in einer Datensatz-Spalte hinzu. Die Spalte muss ein Set sein oder wird in ein Set umgewandelt. 
+     * Fügt einen wert in einer Datensatz-Spalte hinzu. Die Spalte muss ein Set sein oder wird in ein Set umgewandelt.
      * @deprecated
      * @param {string|number} row - Zeilennummer oder ID
      * @param {string|number} col - Spaltenname oder Spalten Position
@@ -782,7 +798,7 @@ export class DataTable {
 
 
     /**
-     * Setzt Eigenschaften einer Datenzeile 
+     * Setzt Eigenschaften einer Datenzeile
      * @param {string} id - ID der Datenzeile
      * @param {Partial<T>} obj - Eigenschaften die gesetzt werden
      * @param {boolean} [createNew] - Optional ob ein neues Objekt angelegt wird wenn nicht vorhanden. Default: true
@@ -854,8 +870,8 @@ export class DataTable {
 
 
     /**
-     * Sortiert die Daten nach angegebenen Spalten. Groß-Kleinschreibung bei Texten wird ignoriert.  
-     * Aufsteigend: A > B = 1  
+     * Sortiert die Daten nach angegebenen Spalten. Groß-Kleinschreibung bei Texten wird ignoriert.
+     * Aufsteigend: A > B = 1
      * Wenn kein "index" angegeben, werden alle Daten sortiert.
      * Wenn "index" angegeben, werden nur die Daten unter diesem Index sortiert.
      * Wenn "newIndex" angegeben, wird die Sortierung unter "newIndex" abgelegt.
@@ -996,7 +1012,7 @@ export class DataTable {
 
 
     /**
-     * Führt die angegebene Funktion für jeden Datensatz, oder jeden Datensatz im angegebenen index, aus.  
+     * Führt die angegebene Funktion für jeden Datensatz, oder jeden Datensatz im angegebenen index, aus.
      * @param {CallbackFunction<T>} fu - Funktion die pro Datensatz ausgeführt wird.
      * @param {string|Array<number>} [index] - optionaler Index Name oder Liste von Indexes der als Datenquelle verwendet wird
      * @param {any} [breakValue] - Optionaler Wert, wenn dieser von der Funktion zurückgegeben wird, wird Abgebrochen und dieser Wert zurückgegeben
@@ -1093,7 +1109,7 @@ export class DataTable {
     /**
      * Sucht in der Liste nach angegebener Quest und liefert das gefundene Objekt zurück
      * @param {Object<string,any>|CallbackFunction<T>} quest - Abfrage Objekt oder FilterFunktion
-     * @param {string|Array<number>} [index] - Optional Index der für die Suche verwendet wird 
+     * @param {string|Array<number>} [index] - Optional Index der für die Suche verwendet wird
      * @returns {T|undefined} DatenObjekt oder undefined wenn nicht gefunden.
      */
     find(quest, index) {
@@ -1154,8 +1170,8 @@ export class DataTable {
     /**
      * Sucht alle Objekte aus der Liste das mit dem übergebenen Objekt übereinstimmt und gibt eine Liste der gefundenen Objekte zurück.
      * @param {Object<string,any>|CallbackFunction<T>} quest - Abfrage Objekt oder FilterFunktion
-     * @param {string|Array<number>} [index] - Optional Index der für die Suche verwendet wird 
-     * @param {string} [newIndex] - Optional Name unter der der Filterindex abgelegt wird. 
+     * @param {string|Array<number>} [index] - Optional Index der für die Suche verwendet wird
+     * @param {string} [newIndex] - Optional Name unter der der Filterindex abgelegt wird.
      * @returns {Array<T>} Liste mit Datensatz Zeilen oder Leere Liste wenn nicht gefunden.
      */
     findAll(quest, index, newIndex) {
@@ -1244,7 +1260,7 @@ export class DataTable {
      * , forGroup: DataTable<T>["forGroup"]
      * , find: DataTable<T>["find"]
      * , findAll: DataTable<T>["findAll"]
-     * }} 
+     * }}
      */
     readOnly() {
         return {
