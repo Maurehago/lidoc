@@ -18,6 +18,7 @@
 # vendor/
 node_modules/
 build/
+.vscode/
 
 # Go workspace file
 go.work

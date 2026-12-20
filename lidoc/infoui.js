@@ -142,14 +142,6 @@ export const InfoUIInputType_values = ["input_text", "input_number", "input_rang
 export const InfoUIFormField_fields = ["field_name", "label", "position", "ui_element", "action_function"];
 export const InfoUIFormField_unique = "field_name";
 
-// /**
-//  * Knoten/Veknüpfung verknüpft alles mit allem (Richtung unabhängig)
-//  * @typedef {object} InfoEdge
-//  * @property {string} source_id - InfoNode.id Quelle
-//  * @property {string} target_id - InfoNode.id Ziel
-//  * @property {string} relation_type - 'blocks', 'documents', 'required_for', 'tagged_with'
-//  */
-// const InfoEdge_fields = ["source_id", "target_id", "relation_type"];
 
 /**
  * Detail Einstellungen
@@ -164,36 +156,9 @@ export const InfoUIDetailField_unique = "field_name";
 
 
 
-// // ----------  neue Typen ------------------
-// /**
-//  * Tabellen einstellungen
-//  * @typedef {object} InfoTableUI
-//  * @property {string} gsid - ID des Datensatzes
-//  * @property {string} table_id - Name der Tabelle
-//  * @property {string} column_name - Name der Spalte
-//  * @property {string} display_name - Anzeige Text
-//  * @property {number} position - Spalten Position
-//  * @property {string} format - Darstellungs-Format
-// */
-// const InfoTableUI_fields = ["gsid", "table_id", "column_name", "display_name", "position", "format"];
-// const InfoTableUI_unique = "gsid";
 
 /** @typedef {"on-error"|"on-init"|"on-lock-update"|"on-data"|"on-lock-denied"|"on-lock-released"|"on-save"|"on-data-changed"|"on-delete"} WebSocketEvents */
 
-// /**
-//  * Formular einstellungen
-//  * @typedef {object} InfoFormUI
-//  * @property {string} gsid - ID des Datensatzes
-//  * @property {string} form_id - Name des Formulares
-//  * @property {string} field_name - Name des Datenfeldes
-//  * @property {string} label - Anzeige/Überschrift/Text(bei Buttons)
-//  * @property {number} position - Position des Feldes
-//  * @property {string} ui_element - Typ des Input elementes oder "button"
-//  * @property {string} action_module - Modul Name welches die Funktionalität bereit stellt
-//  * @property {string} action_function - Name der Funktion im Modul
-//  */
-// const InfoFormUI_fields = ["gsid", "form_id", "field_name", "label", "position", "ui_element", "action_module", "action_function"];
-// const InfoFormUI_unique = "gsid";
 
 // ============================================
 //   Komponente
@@ -259,17 +224,8 @@ export class InfoUIComponent {
         return value;
     }
 
-// HTML-Template: Ein einziger flexibler Container für unendlich anbaubare Spalten nach rechts
-const base_html = `
-<div id="app-container" style="display: flex; flex-direction: row; overflow-x: auto; width: 100vw; height: 100vh; gap: 10px; padding: 10px; box-sizing: border-box;">
-  <!-- Spalten werden hier dynamisch per JS eingehängt -->
-</div>
-`;
 
 
-// ===================================================
-//   neue Klassen
-// ---------------
 
     /** Wird von Komponenten überschrieben */
     render() { return ""; }
@@ -527,7 +483,6 @@ export class InfoUITable extends InfoUIComponent {
         }
     }
 
-
     /**
      * Checkt die Mouse Events
      * @param {MouseEvent} e - Maus Event
@@ -551,9 +506,6 @@ export class InfoUITable extends InfoUIComponent {
             this.updateVisualFocus();
             this.trigger("row-select");
         }
-
-        html += `</div>`;
-        return html;
     }
 
     /**
@@ -579,9 +531,6 @@ export class InfoUITable extends InfoUIComponent {
             this.updateVisualFocus();
             this.trigger("row-edit");
         }
-
-        html += `</div>`;
-        return html;
     }
 }
 
@@ -663,11 +612,6 @@ export class InfoUIForm extends InfoUIComponent {
                 this.createIndex();
             }
         }
-
-        // NEU ANHÄNGEN: Wenn die Spalte noch nicht offen war
-        const targetElement = this.appendColumnHTML(tableName, html);
-        this.parseContainer(targetElement);
-        this.focusContainer(targetElement);
     }
 
     /**
@@ -926,9 +870,6 @@ export class InfoUIForm extends InfoUIComponent {
         return validationResult.valid; //
     }
 
-    // initGlobalEvents_old() {
-    //     window.addEventListener("keydown", (e) => {
-    //         if (!this.activeContainer) return;
 
     /** 
     * Vom Controller delegiertes Event für die interne Formularsteuerung 
@@ -990,9 +931,6 @@ export class InfoUIForm extends InfoUIComponent {
                 return; // Breche hier ab, damit der Zeilenumbruch normal durchgeführt wird
             }
 
-            if (mode === "CLIENT") {
-                console.log(`Lokal sortieren nach: ${columnName}`);
-                const currentTable = this.loadedTables.get(tableId);
 
             // Feature A: Umschalt + Pfeiltaste Unten/Oben springt SOFORT zum nächsten Feld
             if (e.shiftKey && e.key === 'ArrowDown') {
@@ -1039,9 +977,6 @@ export class InfoUIForm extends InfoUIComponent {
         // Wenn Enter auf einem Button gedrückt wird -> Aktion auslösen
         if (e.key === "Enter" && target.tagName.toLowerCase() === "button") {
             e.preventDefault();
-            const activeCell = tbody.rows[this.activeRowIdx]?.cells[this.activeColIdx];
-            const cellValue = activeCell?.textContent;
-            const mode = "CLIENT";
 
             const actionName = target.getAttribute("data-action");
             if (actionName) {
@@ -1203,10 +1138,6 @@ export class InfoUIVerticalForm extends InfoUIForm {
     // }
 }
 
-    //     // Abstraktion: Entweder Zeilen im tbody (Tabelle) oder li-Elemente (Menü)
-    //     const items = targetType === "MENU"
-    //         ? Array.from(this.activeContainer?.querySelectorAll(".ui-menu-item") || [])
-    //         : Array.from(this.activeContainer?.querySelectorAll("tbody tr") || []);
 
 export class InfoUIDatail extends InfoUIComponent {
     /**
@@ -1272,14 +1203,6 @@ export class InfoUIDatail extends InfoUIComponent {
         }
     }
 
-    //         // Trigger an Server (Nächste Spalte anfordern)
-    //         this.sync.ws?.send(JSON.stringify({
-    //             type: "GET_DATA",
-    //             tableName: tableId,
-    //             recordId: recordId,
-    //             targetType: "FORM" // Server weiß, er soll Formular-Daten schicken
-    //         }));
-    //     }
 
     /**
      * Generiert ein HTML-Formular
@@ -1347,18 +1270,14 @@ export class InfoUIDatail extends InfoUIComponent {
             e.preventDefault();
             this.trigger("row-select");
         }
-        return;
     }
 }
 
-    updateVisualFocus() {
-        if (!this.activeContainer) return;
 
 // ==========================================
 //   Spalten UI
 // --------------
 
-        const targetType = this.activeContainer.getAttribute("data-target-type");
 
 // infoui.js (Fortsetzung)
 export class UiColumn {
@@ -1427,8 +1346,6 @@ export class UiColumn {
 //   UI Controller
 // ----------------------
 
-    //     // Entferne alte CSS-Klassen
-    //     this.activeContainer.querySelectorAll(".active-row").forEach(el => el.classList.remove("active-row"));
 
 // infoui.js (Fortsetzung)
 export class UiController {
@@ -1742,11 +1659,6 @@ export class RealtimeSync {
                         // this.uiController.infoTableUI = new DataTable("TableUI", data.payload.infoTables, InfoTableUI_unique);
                         // this.uiController.infoFormUI = new DataTable("FormUI", data.payload.infoForms, InfoFormUI_unique);
                     }
-                
-                    if (data.rows) {
-                        // Das Hauptmenü kommt vom Server. Da es im DataTable-Format vorliegt,
-                        // behandeln wir es wie eine Tabelle, die gerendert wird.
-                        const menuTable = new DataTable("System_Menu", data.rows, data.idColName);
 
                     // Melde der App, dass der Initialzustand (z.B. Hauptmenü-Daten) da ist
                     this.trigger("on-init", data);
@@ -1798,11 +1710,6 @@ export class RealtimeSync {
                     //     }
                     // }));
 
-                        case "DETAIL":
-                            // Analog für Detailansichten
-                            generatedHtml = UiGenerator.generateDetail(data.tableName || "", this.uiLayoutTable, incomingTable);
-                            break;
-                    }
 
                     // // Je nach data.targetType die Antwort-Daten verarbeiten
                     // switch (data.targetType) {
@@ -2095,16 +2002,6 @@ infoUISchema.addProperty("InfoUIDetailField", "label");
 infoUISchema.addProperty("InfoUIDetailField", "position", { prop_type: "int" });
 infoUISchema.addProperty("InfoUIDetailField", "format", { min: 0 });
 
-    /**
-     * Initialisiert die App und hängt den Basis-Container ein
-     * @param {string} serverUrl - Die URL vom Server
-     */
-    static init(serverUrl) {
-        document.body.innerHTML = `
-            <div id="app-container" style="display: flex; flex-direction: row; overflow-x: auto; width: 100vw; height: 100vh; gap: 15px; padding: 15px; box-sizing: border-box; background: #f4f5f7;">
-              <!-- Spalten werden hier dynamisch per JS eingehängt -->
-            </div>
-        `;
 
 // ==========================================
 //   UI- Komponenten
@@ -2141,12 +2038,6 @@ infoUIForm_form.add_field("action_module");
 infoUIForm_form.add_field("action_function");
 infoUIForm_form.setSelectOptions("ui_element", InfoUIInputType_values);
 
-            if (sendCommand) {
-                sync.send(sendCommand);
-            }
-        });
-    }
-}
 
 //-------  Schema Komponenten ---------
 
@@ -2157,14 +2048,6 @@ infoUISchema_typelist.add_col("art");
 infoUISchema_typelist.add_col("base_name");
 infoUISchema_typelist.add_col("simple_types");
 
-    // /**
-    //  * Gibt eine bestehende DatenTabelle zurück
-    //  * @param {string} tableId - ID der Tabelle
-    //  * @returns {DataTable<any>}
-    //  */
-    // static getLoadedTable(tableId) {
-    //     return AppCore.loadedTables.get(tableId);
-    // }
 
 // Propertys von Objekt Typen
 export const infoUISchema_proplist = new InfoUITable("schema_proplist", "Schema Property List");
@@ -2176,8 +2059,6 @@ infoUISchema_proplist.add_col("max");
 infoUISchema_proplist.add_col("default");
 infoUISchema_proplist.add_col("fix");
 
-    //     // Instanz für spätere Sortierung/Filterung im Cache merken
-    //     AppCore.loadedTables.set(tableName, dataTable);
 
 // Simple Typen
 export const infoUISchema_simpletypelist = new InfoUITable("schema_simpletypelist", "Schema SimpleType List");
@@ -2195,20 +2076,7 @@ infoUISchema_simpletypelist.add_col("min_exclusive");
 infoUISchema_simpletypelist.add_col("max_exclusive");
 infoUISchema_simpletypelist.add_col("max_inclusive");
 
-    //             // Dem Controller sagen, er soll das geänderte HTML neu scannen
-    //             /** @type {HTMLElement|null} */
-    //             const newView = bodyContainer.querySelector(".ui-view-container");
-    //             AppCore.controller?.parseContainer(newView);
-    //             AppCore.controller?.focusContainer(newView);
-    //             return;
-    //         }
-    //     }
 
-    //     // NEU ANHÄNGEN: Wenn die Spalte noch nicht offen war
-    //     const targetElement = AppCore.appendColumnHTML(tableName, html);
-    //     AppCore.controller?.parseContainer(targetElement);
-    //     AppCore.controller?.focusContainer(targetElement);
-    // }
 
 // ==========================================
 //   Beispiel APP
