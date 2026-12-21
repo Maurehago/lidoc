@@ -3,7 +3,6 @@
 // ============================
 // @ts-check
 
-
 // ----------- Daten DatenTypen ---------------------
 
 
@@ -46,15 +45,13 @@
  * @property {boolean} isNewSystem - Flag; "true" wenn das System im Zustand "NULL" ist (keine Treiber konfiguriert)
  * @property {Array<DriverConfig>} drivers - Liste aller vom Benutzer eingerichteten Datenquellen
  * @property {string | null} defaultDriverId - Optionaler Standard-Treiber, der beim Start direkt geöffnet wird
- * @property {DataRows} infoTables - Liste mit allen InfoTables
- * @property {DataRows} infoForms - Liste mit Formularen
  */
 
 /**
  * Alle erlaubten MessageTypen für das System.
  * @typedef {"GET_DATA" | "REQUEST_LOCK" | "RELEASE_LOCK" | "SAVE_DATA"
- * | "DELETE_DATA" | "SAVE_CONFIG" | "INITIAL_STATE" | "LOCK_UPDATED" 
- * | "DATA" | "ERROR" | "LOCK_DENIED" | "LOCK_RELEASED_CONFIRMED"
+ * | "DELETE_DATA" | "SAVE_CONFIG" | "INITIAL_STATE" | "LOCK_UPDATED"
+ * | "DATA" | "ERROR" | "LOCK_DENIED" | "LOCK_RELEASED"
  * | "SAVE_SUCCESS" | "DATA_MUTATED" | "DELETE_SUCCESS"} MessageType
  */
 
@@ -65,11 +62,69 @@
 
 
 /**
+ * Fehler Objekt
+ * @typedef {Object} ErrorObject
+ * @property {string} id - Nummer/ID des Fehlers
+ * @property {string} message - FehlerText
+ * @property {string|Array<string>} [row_id] - Optional ID des Datensatzes mit Fehler
+ */
+export const ErrorObject_cols = ["id", "message", "row_id"];
+
+/**
+ * @typedef {Object} StateObject
+ * @property {string} gsid - ID Der Zeile
+ * @property {string} state - Status-/Fehler- Code für diese Zeile
+ * @property {string} [message] - Optionale Nachricht für diese Zeile
+ * @property {string|Array<string>} [id] - Optionale ID für die Erkennung des Datensatzes
+ */
+export const StateObject_cols = ["gsid", "state", "message", "id"];
+export const StateObject_unique = "gsid";
+
+/**
+ * @typedef {Array<StateObject>} States
+ */
+
+/**
+ * @typedef {Object} QuestJoin
+ * @property {string} table - Name der verknüpften Tabelle
+ * @property {Object<string, any>} on - Tabellen Verknüpfung
+ */
+
+
+/**
+ * @typedef {Object} QuestObject
+ * @property {string} driver - Name/ID der Teibers der für das Ermitteln der Daten zuständig ist
+ * @property {string} table - Der Tabellenname inklusive optionalem Alias. oder bei Datei/Ordner basierten Treibern der Name der Datei. "customers c"
+ * @property {Array<string>} [cols] - Ausgewählte Spalten, SQL-Funktionen oder mathematische Ausdrücke.	["c.id", "SUM(ci.score) AS total"]
+ * @property {Array<QuestJoin>} [joins] - Liste flacher Relationen. Jedes Objekt enthält table und ein on-Vergleichsobjekt. Bei "on" Präfix "$." bei Werten für Tabellennamen, sonst ist es ein Wert. [ { "table": "logs l", "on": {"l.user_id": "$.c.id"} } ]
+ * @property {string} [record_id] - Eindeutige ID des Datensatzes. Kann auch für Datensatzsperren verendet werden. "gsid544"
+ * @property {Object|Array<any>} [quest] - Die Filterbedingungen (WHERE-Klausel). Unterbaut auch _exists und _not_exists. { "c.city": "Wien" }
+ * @property {Object<string,any>} [subs] -  Definiert Subselects. Der Key wird zum SQL-Alias, das Ergebnis wird automatisch an cols angehängt. { "cnt": {"table": "logs", "cols": ["COUNT(*)"]} }
+ * @property {Array<string>} [group] - Gruppierungsspalten für Aggregationen. ["c.id", "c.name"]
+ * @property {Object} [having] - Filterbedingungen für Aggregatfunktionen nach dem GROUP BY. { "SUM(ci.score)": {">": 50} }
+ * @property {Array<string>} [sort] - Sortierungsanweisungen inklusive SQL-Zusätzen. ["total_score DESC", "c.name ASC NULLS FIRST"]
+ * @property {number} [limit] - Maximale Anzahl an zurückzugebenden Datensätzen. 25
+ * @property {number} [page] - Die Seitenzahl für die Paginierung (berechnet automatisch den OFFSET). 2
+ */
+
+/**
+ * @typedef {Object} TableObject
+ * @property {string} [driver] - Name/ID der Teibers der für das Ermitteln der Daten zuständig ist
+ * @property {string} [table] - Der Tabellenname oder bei Datei/Ordner basierten Treibern der Name der Datei. "customers"
+ * @property {string|Array<string>} [id_name] - Name der ID-Spalte(n) Name(n)
+ * @property {Array<Array<any>>} [rows] - Datenzeilen bei Tabellen Abfragen. 1. Zeile enthält Feldnamen
+ * @property {string|Array<string>} [lock_id] - Datensatz sperre. Muss angegeben werden beim Speichern. Bei mehreren Datensätzen muss die Reihenfolge zusammenpassen.
+ * @property {DataRows} [state] - Status für einen oder mehrere Datensätze
+ * @property {ErrorObject|Array<ErrorObject>} [error] - Bei Fehler das Fehler Objekt
+*/
+
+
+/**
  * Das einheitliche WebSocket-Nachrichtenformat für die Kommunikation zwischen Client und Server.
  * server:"INITIAL_STATE" -> client // bei erster Verbindung
- * client:"GET_DATA" -> server:"DATA"|"ERROR" -> client 
+ * client:"GET_DATA" -> server:"DATA"|"ERROR" -> client
  * client:"REQUEST_LOCK" -> server:"LOCK_UPDATED" -> app_group // Alle Benutzer werden mit "LOCK_UPDATED" informiert wenn die Sperrung OK ist
- *                          server:"DATA"|"ERROR"|"LOCK_DENIED" -> client 
+ *                          server:"DATA"|"ERROR"|"LOCK_DENIED" -> client
  * client:"RELEASE_LOCK" -> server:"LOCK_UPDATED" -> app_group // Alle Benutzer werden mit "LOCK_UPDATED" informiert das die Sperrung aufgehoben ist
  *                          server:"LOCK_RELEASED_CONFIRMED" -> client
  * client:"SAVE_DATA" ->    server:"SAVE_SUCCESS"|"ERROR" -> client
@@ -77,6 +132,43 @@
  * client:"DELETE_DATA" ->  server:"DELETE_SUCCESS"|"ERROR" -> client
  *                          server:"DATA_MUTATED" -> app_group // Alle Benutzer werden mit "DATA_MUTATED" informiert das sich Daten geändert haben
  * @typedef {Object} ClientServerMessage
+ * @property {MessageType} type - Aktionstyp
+ * @property {string} [request_id] - Eindeutige ID der Nachricht wird an den Server geschickt, und dieser sendet diese wieder zurück damit der Client diese zuordnen kann????
+ * @property {string} [message] - Meldung, zum Beispiel bei Fehler
+ * @property {ErrorObject|Array<ErrorObject>} [error] - Fehler Objekt bei Fehler
+ * @property {Object<string,QuestObject>} [quest_objects] - Datenanfrage
+ * @property {Object<string,TableObject>} [table_objects] - Freitext-Feld für Payloads (z.B. DatenTabellen Array<Array<any>>, Config-JSON oder Schema-JSON)
+ * @property {TargetType} [targetType] - Für Navigation: Welcher UI-Typ wird erwartet ("MENU" | "TABLE" | "FORM" | "DETAIL" | "WIZARD")
+ */
+
+/**
+ * Repräsentiert eine aktive Bearbeitungssperre eines Datensatzes (Concurrency Management).
+ * Existiert rein In-Memory auf dem Server.
+ * @typedef {Object} LockData
+ * @property {string} gsid - Eindeutige ID der Sperrung
+ * @property {string} driver - ID des betroffenen Treibers
+ * @property {string} table - Name der editierten Tabelle
+ * @property {string|Array<string>} id - Eindeutige ID des Datensatzes (Wert der ID-Spalte)
+ * @property {string} username - Name des Benutzers, der den Datensatz aktuell sperrt
+ * @property {string} locktime - Uhrzeit des Sperr-Zeitpunkts (LocaleTimeString)
+ */
+export const LockData_cols = ["gsid", "driverid", "tablename", "recordid", "username", "locktime"];
+
+
+
+/**
+ * Das einheitliche WebSocket-Nachrichtenformat für die Kommunikation zwischen Client und Server.
+ * server:"INITIAL_STATE" -> client // bei erster Verbindung
+ * client:"GET_DATA" -> server:"DATA"|"ERROR" -> client
+ * client:"REQUEST_LOCK" -> server:"LOCK_UPDATED" -> app_group // Alle Benutzer werden mit "LOCK_UPDATED" informiert wenn die Sperrung OK ist
+ *                          server:"DATA"|"ERROR"|"LOCK_DENIED" -> client
+ * client:"RELEASE_LOCK" -> server:"LOCK_UPDATED" -> app_group // Alle Benutzer werden mit "LOCK_UPDATED" informiert das die Sperrung aufgehoben ist
+ *                          server:"LOCK_RELEASED_CONFIRMED" -> client
+ * client:"SAVE_DATA" ->    server:"SAVE_SUCCESS"|"ERROR" -> client
+ *                          server:"DATA_MUTATED" -> app_group // Alle Benutzer werden mit "DATA_MUTATED" informiert das sich Daten geändert haben
+ * client:"DELETE_DATA" ->  server:"DELETE_SUCCESS"|"ERROR" -> client
+ *                          server:"DATA_MUTATED" -> app_group // Alle Benutzer werden mit "DATA_MUTATED" informiert das sich Daten geändert haben
+ * @typedef {Object} ClientServerMessage_old
  * @property {MessageType} type - Aktionstyp
  * @property {string} [requestId] - Eindeutige ID der Nachricht wird an den Server geschickt, und dieser sendet diese wieder zurück damit der Client diese zuordnen kann????
  * @property {string} [driverId] - Ziel-Treiber für die Aktion
@@ -92,8 +184,8 @@
 // ----------- Lokale DatenTypen ---------------------
 
 
-/** 
- * Callback Funktion die für alle Datensätze ausgeführt wird.  
+/**
+ * Callback Funktion die für alle Datensätze ausgeführt wird.
  * Wenn die Funktion "true" zurückliefert, wird der Datensatz in die neue Liste und Index aufgenommen.
  * @template T
  * @callback CallbackFunction
@@ -104,8 +196,8 @@
  */
 
 
-/** 
- * Callback Funktion die für alle Datensätze ausgeführt wird.  
+/**
+ * Callback Funktion die für alle Datensätze ausgeführt wird.
  * Wenn die Funktion "true" zurückliefert, wird der Datensatz in die neue Liste und Index aufgenommen.
  * @template T
  * @callback GroupFunction
@@ -122,12 +214,12 @@
  * @property {number} index - Die Position des Datensatzes oder der Spalte
  */
 
-
 /**
  * @typedef {Object} SQLQuery
  * @property {string} sql - WHERE Bedingung ohne "WHERE" am Beginn
  * @property {Array<any>} params - Parameterwerte für die sql-Query
  */
+
 
 
 // ===================================
@@ -152,7 +244,7 @@ export function getGSID(large) {
 /**
  * Prüft ob ein Wert eine Zahl ist
  * @param {string} string - Text zum Prüfen
- * @returns 
+ * @returns
  */
 export function isNumber(string) {
     return !isNaN(Number(string));
@@ -176,382 +268,6 @@ const ALLOWED_OPERATORS = ["=", "!=", ">", "<", ">=", "<=", "LIKE", "IS", "IS NO
 // ===================================
 //   Klassen
 // -------------
-
-
-/**
- * Basis Klasse für Daten Treiber. Muss Überschieben werden.
- * @class DBDriver
- */
-export class DBDriver {
-    id = ""; // Entspricht DriverConfig.id
-    type = ""; // Entspricht DriverConfig.type
-    name = ""; // Name des Teibers???
-
-    /** 
-     * Regular Expression für Gültige Tabellennamen
-     * @example
-     * tableNameRegex = /^(?!sqlite_)[a-z_][a-z0-9_]*$/; // SQLite Tabellen  
-     * if (!tableNameRegex.test(tableName)) throw new Error("Table not allowed!");  
-     */
-    tableNameRegex = /^(?!sqlite_)[a-z_][a-z0-9_]*$/;
-
-
-    /**
-     * Erstellt aus einer Quest-Abfrage eine SQL-Abfrage (ohne WHERE am Beginn)  
-     * OPERATORS: "=", "!=", ">", "<", ">=", "<=", "LIKE", "IS", "IS NOT", "IN", "NOT IN", "EXISTS", "NOT EXISTS"
-     * Objekte {} == AND  
-     * Arrays [] == OR  
-     * @param {Object<string,any>} quest - Abfrage Filter
-     * @returns {SQLQuery}
-     * @example
-     * SELECT * FROM users WHERE (status = ? AND (role = ? OR (age >= ? AND name LIKE ?)))  
-     * {
-     *      status: "active",
-     *      _or: [
-     *          { role: "admin" },
-     *          { 
-     *              age: { ">=": 60 }, 
-     *              name: { "LIKE": "Hugo%" } 
-     *          }
-     *      ]
-     * }
-     * oder
-     * 
-     * SELECT * FROM users WHERE (status = ? AND role IN (?, ?) AND id NOT IN (SELECT user_id FROM banned_users WHERE reason = ?))
-     * {  
-     *     status: "active",  
-     *     role: { "IN": ["admin", "moderator"] },  
-     *     id: {  
-     *         "NOT IN": {  
-     *             subSelect: {  
-     *                 table: "banned_users",  
-     *                 column: "user_id",  
-     *                 where: { reason: "spam" }  
-     *             }  
-     *         }  
-     *     }  
-     * }
-     */
-    quest_to_query(quest, depth = 0) {
-        const clauses = [];
-        const params = [];
-
-        // Aktueller Alias für diese Ebene (Haupttabelle = "t", Sub-Ebenen = "s0", "s1"...)
-        const currentAlias = depth === 0 ? "t" : `s${depth - 1}`;
-
-
-        // FALL 1: Array -> OR
-        if (Array.isArray(quest)) {
-            //for (const subFilter of quest) {
-            for (let i = 0; i < quest.length; i++) {
-                const parsed = this.quest_to_query(quest[i]);
-                if (parsed.sql) {
-                    clauses.push(parsed.sql);
-                    params.push(...parsed.params);
-                }
-            }
-            return {
-                sql: clauses.length > 1 ? `(${clauses.join(" OR ")})` : clauses.join(" OR "),
-                params
-            };
-        }
-
-        // FALL 2: Objekt -> AND
-        if (quest && typeof quest === "object") {
-            const keys = Object.keys(quest);
-            //for (const key in quest) {
-            for (let i = 0; i < keys.length; i++) {
-                const key = keys[i];
-
-                // Join Handler
-                if (key === "_join" && typeof quest[key] === "object") {
-                    const joinCfg = quest[key];
-                    const type = joinCfg.type || "EXISTS"; // EXISTS oder NOT EXISTS
-                    const subTable = joinCfg.table;
-                    const subAlias = `s${depth}`; // Eindeutiger Alias für das Subselect
-
-                    // ON-Bedingungen für das EXISTS bauen (Verbindung von aktueller Tabelle zur Untertabelle)
-                    const joinConditions = [];
-                    const refKeys = Object.keys(joinCfg.refs);
-                    for (let j = 0; j < refKeys.length; j++) {
-                        joinConditions.push(`${currentAlias}.${refKeys[j]} = ${subAlias}.${joinCfg.refs[refKeys[j]]}`);
-                    }
-
-                    // Wo-Klausel für das Subselect vorbereiten
-                    const subClauses = [...joinConditions];
-                    const subParams = [];
-
-                    // Wenn im Join ein direktes "quest" (Quest-Objekt) liegt
-                    if (joinCfg.quest) {
-                        const parsedWhere = this.quest_to_query(joinCfg.quest, depth + 1);
-                        if (parsedWhere.sql) {
-                            subClauses.push(parsedWhere.sql);
-                            subParams.push(...parsedWhere.params);
-                        }
-                    }
-
-                    // REKURSION: Wenn der Join tiefer geschachtelt ist (für n:n über Zwischentabellen)
-                    if (joinCfg.parentJoin) {
-                        const parsedParent = this.quest_to_query({ _join: joinCfg.parentJoin }, depth + 1);
-                        if (parsedParent.sql) {
-                            subClauses.push(parsedParent.sql);
-                            subParams.push(...parsedParent.params);
-                        }
-                    }
-
-                    // Das vollständige EXISTS-Statement zusammensetzen
-                    clauses.push(`${type} (SELECT 1 FROM ${subTable} ${subAlias} WHERE ${subClauses.join(" AND ")})`);
-                    params.push(...subParams);
-                    continue;
-                }
-
-
-                // ODER-Brücke (_or)
-                if (key === "_or" && Array.isArray(quest[key])) {
-                    const parsed = this.quest_to_query(quest[key]);
-                    if (parsed.sql) {
-                        clauses.push(parsed.sql);
-                        params.push(...parsed.params);
-                    }
-                    continue;
-                }
-
-                // NICHT-Brücke (_not)
-                if (key === "_not" && typeof quest[key] === "object") {
-                    const parsed = this.quest_to_query(quest[key]);
-                    if (parsed.sql) {
-                        clauses.push(`NOT (${parsed.sql})`);
-                        params.push(...parsed.params);
-                    }
-                    continue;
-                }
-
-
-                // Sicherheits-Check für Spaltennamen
-                //if (!ALLOWED_COLUMNS.includes(key)) {
-                //    throw new Error(`Ungültiger Spaltenname: ${key}`);
-                //}
-
-                const val = quest[key];
-
-                // Behandlung von Operatoren-Objekten
-                if (val && typeof val === "object") {
-                    const operators = Object.keys(val);
-                    for (const op of operators) {
-                        // @ts-ignore
-                        if (!ALLOWED_OPERATORS.includes(op)) {
-                            throw new Error(`Ungültiger Operator: ${op}`);
-                        }
-
-                        const innerVal = val[op];
-
-                        if (op === "IN" || op === "NOT IN") {
-                            if (Array.isArray(innerVal)) {
-                                if (innerVal.length === 0) {
-                                    clauses.push(op === "IN" ? "1=0" : "1=1");
-                                } else {
-                                    const placeholders = innerVal.map(() => "?").join(", ");
-                                    clauses.push(`${currentAlias}.${key} ${op} (${placeholders})`);
-                                    params.push(...innerVal);
-                                }
-                            }
-                            else if (innerVal && typeof innerVal === "object" && innerVal.subSelect) {
-                                const sub = innerVal.subSelect;
-                                if (!this.tableNameRegex.test(sub.table)) throw new Error(`Ungültige Tabelle im Subselect: ${sub.table}`);
-
-                                const subParsed = this.quest_to_query(sub.where || {}, depth + 1);
-                                clauses.push(`${currentAlias}.${key} ${op} (SELECT sub.${sub.column} FROM ${sub.table} sub WHERE ${subParsed.sql})`);
-                                params.push(...subParsed.params);
-                            } else {
-                                throw new Error(`Ungültiger Wert für Operator ${op}. Erwartet wird ein Array oder ein subSelect-Objekt.`);
-                            }
-                        }
-                        else {
-                            if (innerVal === null) {
-                                if (op === "=" || op === "IS") clauses.push(`${currentAlias}.${key} IS NULL`);
-                                else if (op === "!=" || op === "IS NOT") clauses.push(`${currentAlias}.${key} IS NOT NULL`);
-                                else throw new Error(`Operator ${op} kann nicht mit null verwendet werden.`);
-                            } else {
-                                clauses.push(`${currentAlias}.${key} ${op} ?`);
-                                params.push(innerVal);
-                            }
-                        }
-                    }
-                }
-                // Normale Gleichheit
-                else {
-                    clauses.push(`${currentAlias}.${key} = ?`);
-                    params.push(val);
-                }
-            }
-
-        //     // Behandlung von Operatoren-Objekten
-        //     if (val && typeof val === "object") {
-        //         const operators = Object.keys(val);
-        //         for (const op of operators) {
-        //             if (!ALLOWED_OPERATORS.includes(op)) {
-        //                 throw new Error(`Ungültiger Operator: ${op}`);
-        //             }
-
-        //             const innerVal = val[op];
-
-        //             // NEU: Spezialbehandlung für IN / NOT IN
-        //             if (op === "IN" || op === "NOT IN") {
-
-        //                 // Variante A: Normales Array von Werten (z.B. ["admin", "moderator"])
-        //                 if (Array.isArray(innerVal)) {
-        //                     if (innerVal.length === 0) {
-        //                         // Ein leeres IN-Array wirft in SQL Fehler, daher fangen wir es logisch ab
-        //                         clauses.push(op === "IN" ? "1=0" : "1=1");
-        //                     } else {
-        //                         const placeholders = innerVal.map(() => "?").join(", ");
-        //                         clauses.push(`${key} ${op} (${placeholders})`);
-        //                         params.push(...innerVal);
-        //                     }
-        //                 }
-
-        //                 // Variante B: Unter-Select (z.B. { subSelect: { table: '...', ... } })
-        //                 else if (innerVal && typeof innerVal === "object" && innerVal.subSelect) {
-        //                     const sub = innerVal.subSelect;
-
-        //                     // Sicherheits-Checks für das Unter-Select
-        //                     if (!this.tableNameRegex.test(sub.table)) throw new Error(`Ungültige Tabelle im Subselect: ${sub.table}`);
-        //                     //if (!ALLOWED_COLUMNS.includes(sub.column)) throw new Error(`Ungültige Spalte im Subselect: ${sub.column}`);
-
-        //                     // Rekursiver Aufruf für die WHERE-Bedingung des Unter-Selects!
-        //                     const subParsed = this.quest_to_query(sub.where || {});
-
-        //                     clauses.push(`${key} ${op} (SELECT ${sub.column} FROM ${sub.table} WHERE ${subParsed.sql})`);
-        //                     params.push(...subParsed.params);
-        //                 } else {
-        //                     throw new Error(`Ungültiger Wert für Operator ${op}. Erwartet wird ein Array oder ein subSelect-Objekt.`);
-        //                 }
-        //             }
-        //             // Alle anderen Operatoren (=, >=, IS NULL, etc.)
-        //             else {
-        //                 if (innerVal === null) {
-        //                     if (op === "=" || op === "IS") clauses.push(`${key} IS NULL`);
-        //                     else if (op === "!=" || op === "IS NOT") clauses.push(`${key} IS NOT NULL`);
-        //                     else throw new Error(`Operator ${op} kann nicht mit null verwendet werden.`);
-        //                 } else {
-        //                     clauses.push(`${key} ${op} ?`);
-        //                     params.push(innerVal);
-        //                 }
-        //             }
-        //         }
-        //     }
-        //     // Normale Gleichheit
-        //     else {
-        //         clauses.push(`${key} = ?`);
-        //         params.push(val);
-        //     }
-        // }
-
-        return {
-            sql: clauses.length > 1 ? `(${clauses.join(" AND ")})` : clauses.join(" AND "),
-            params
-        };
-    }
-
-        return { sql: "1=1", params: [] };
-    }
-
-    // // --- Testlauf ---
-
-    // const meinUltimativerFilter = {
-    //     status: "active",
-    //     role: { "IN": ["admin", "moderator"] },
-    //     id: {
-    //         "NOT IN": {
-    //             subSelect: {
-    //                 table: "banned_users",
-    //                 column: "user_id",
-    //                 where: { reason: "spam" }
-    //             }
-    //         }
-    //     }
-    // };
-
-    // const { sql, params } = quest_to_query(meinUltimativerFilter);
-    // console.log("Generiertes SQL:\n", `SELECT * FROM users WHERE ${sql}`);
-    // console.log("\nParameter dazu:\n", params);
-
-
-    // /**
-    //  * Verarbeitet die neue flache Payload-Struktur für Multi-Tabellen-Abfragen.
-    //  * @param {Object} payloadTables - Das von Ihnen entworfene Objekt
-    //  * @returns {Promise<Object>} - Die flachen Daten pro Tabelle für den Client
-    //  */
-    // async getMultiRows(payloadTables) {
-    //     const result = {};
-    //     const tableNames = Object.keys(payloadTables);
-
-    //     for (const tableName of tableNames) {
-    //         const config = payloadTables[tableName];
-    //         let finalQuest = { ...config.quest };
-
-    //         // Wenn eine Bindung zu einer übergeordneten Tabelle existiert
-    //         if (config.bindTo) {
-    //             const { parentTable, refs } = config.bindTo;
-    //             const parentConfig = payloadTables[parentTable];
-
-    //             if (parentConfig && refs) {
-    //                 // Wir lagern die EXISTS-Logik in einen speziellen Query-Operator aus,
-    //                 // den Ihre quest_to_query-Methode versteht.
-    //                 finalQuest["_exists_join"] = {
-    //                     parentTable: parentTable,
-    //                     refs: refs, // z.B. { customer_id: "id" } oder { firma: "firma", ... }
-    //                     parentQuest: parentConfig.quest || {}
-    //                 };
-    //             }
-    //         }
-
-    //         // Aufruf Ihrer bestehenden Datenbank-Abfrage
-    //         result[tableName] = await this.getRows(tableName, finalQuest);
-    //     }
-
-    //     return result;
-    // }
-
-
-    // --- FUNKTIONEN sollen überschrieben werden
-
-    /**
-     * Gibt alle Datensätze oder nur die von der Abfrage zurück
-     * @param {string} tableName - Name der Datentabelle
-     * @param {Object<string,any>} [quest] - Optionale Abfrage
-     * @returns {Promise<DataRows>}
-     */
-    async getRows(tableName, quest) { return []; }
-
-    /**
-     * Gibt einen Datensatz mit angegebener ID zurück
-     * @param {string} tableName - Name der Datentabelle
-     * @param {Object<string,any>} quest - Abfrage für eindeutigen Datensatz.
-     * @returns {Promise<DataRows>}
-     */
-    async getRecord(tableName, quest) { return []; }
-
-    /**
-     * Speichert die Daten oder legt diese neu an. Die ID-Spalten müssen den Datensatz eindeutig Identifizieren.
-     * @param {string} tableName - Name der Datentabelle
-     * @param {Array<Array<any>>} deltaRows - geänderte Daten. In der ersten Zeile stehen die Spaltennamen.
-     * @param {Array<string>} idCols - Name der ID-Spalten
-     * @returns {Promise<boolean>} true wenn erfolgreich
-     */
-    async saveRows(tableName, deltaRows, idCols) { return true; }
-
-    /**
-     * Löscht Datensätze von der Abfrage
-     * @param {string} tableName - Name der Datentabelle
-     * @param {Object<string,any>} quest - Optionale Abfrage
-     * @returns {Promise<boolean>}
-     */
-    async deleteRows(tableName, quest) { return false; }
-}
-
-
-
 
 /**
  * Eine InMemmory Datentabelle
@@ -620,15 +336,15 @@ export class DataTable {
     /**
      * Liefert die ID eines Objektes zurück
      * @param {Object<string,any>|Array<any>} obj - Datenobjekt mit dem idFeld
-     * @returns {any} ID
+     * @returns {string|undefined} ID
      */
     getID(obj) {
         if (!obj) { return; }
         if (Array.isArray(obj)) {
             const idIdx = this.columnIndex[this.idColumnName];
-            return obj[idIdx];
+            return obj[idIdx] + "";
         } else {
-            return obj[this.idColumnName] || undefined;
+            return obj[this.idColumnName] + "" || undefined;
         }
     }
 
@@ -655,7 +371,7 @@ export class DataTable {
     /**
      * Prüft ob ein Datensatz mit abgefragter ID bereits in der List ist
      * @param {string} id - ID die gesucht wird
-     * @returns {boolean} 
+     * @returns {boolean}
      */
     has(id) {
         return this.rowMap.has(id);
@@ -677,7 +393,7 @@ export class DataTable {
             rowInfo.index = this.rowMap.get(id) || -1;
         } else if (id > 0 && id < this.rows.length) {
             rowInfo.index = id;
-            rowInfo.id = this.getID(this.rows[id]);
+            rowInfo.id = this.getID(this.rows[id]) || "";
         } else {
             return rowInfo;
         }
@@ -692,7 +408,7 @@ export class DataTable {
 
 
     /**
-     * Liefert eine Liste aller Index-Positionen vom angegeben Index oder allen Datensätzen zurück.  
+     * Liefert eine Liste aller Index-Positionen vom angegeben Index oder allen Datensätzen zurück.
      * Existiert der Index nicht, wird eine die ganze Liste zurück gegeben.
      * @param {string|Array<number>} [indexName] - Indexname oder Liste mit PositionsNummern
      * @returns {Array<number>} ID-Liste der Datzensätze
@@ -744,7 +460,7 @@ export class DataTable {
         // Alle Zeilen durchgehen
         for (let i = 1; i < newRows.length; i++) {
             const newRow = newRows[i];
-            const id = this.getID(newRow);
+            const id = this.getID(newRow) || getGSID();
 
             // versuchen bestehenesn Datensatz zu lesen
             let row = this.getRow(id);
@@ -767,7 +483,7 @@ export class DataTable {
 
 
     /**
-     * Erzeugt eine neue Datenzeile die noch nicht in der Liste angelegt wird. 
+     * Erzeugt eine neue Datenzeile die noch nicht in der Liste angelegt wird.
      * @param {string} [id] - Optional neue ID. Wenn nicht angegeben wird eine GSID generiert
      * @returns {Partial<T>}
      */
@@ -782,7 +498,7 @@ export class DataTable {
 
     /**
      * Liefert einen Datensatz als Objekt zurück
-     * @param {string|number} id - ID oder DatenSatz Position 
+     * @param {string|number} id - ID oder DatenSatz Position
      * @returns {T|undefined} Datensatz als Objekt
      */
     getObject(id) {
@@ -905,7 +621,7 @@ export class DataTable {
 
 
     /**
-     * Fügt einen wert in einer Datensatz-Spalte hinzu. Die Spalte muss ein Array sein oder wird in ein Array umgewandelt. 
+     * Fügt einen wert in einer Datensatz-Spalte hinzu. Die Spalte muss ein Array sein oder wird in ein Array umgewandelt.
      * @param {string|number} row - Zeilennummer oder ID
      * @param {string|number} col - Spaltenname oder Spalten Position
      * @param {any} value - Wert der gespeichert wird
@@ -965,7 +681,7 @@ export class DataTable {
 
 
     /**
-     * Fügt einen wert in einer Datensatz-Spalte hinzu. Die Spalte muss ein Set sein oder wird in ein Set umgewandelt. 
+     * Fügt einen wert in einer Datensatz-Spalte hinzu. Die Spalte muss ein Set sein oder wird in ein Set umgewandelt.
      * @deprecated
      * @param {string|number} row - Zeilennummer oder ID
      * @param {string|number} col - Spaltenname oder Spalten Position
@@ -1083,7 +799,7 @@ export class DataTable {
 
 
     /**
-     * Setzt Eigenschaften einer Datenzeile 
+     * Setzt Eigenschaften einer Datenzeile
      * @param {string} id - ID der Datenzeile
      * @param {Partial<T>} obj - Eigenschaften die gesetzt werden
      * @param {boolean} [createNew] - Optional ob ein neues Objekt angelegt wird wenn nicht vorhanden. Default: true
@@ -1155,8 +871,8 @@ export class DataTable {
 
 
     /**
-     * Sortiert die Daten nach angegebenen Spalten. Groß-Kleinschreibung bei Texten wird ignoriert.  
-     * Aufsteigend: A > B = 1  
+     * Sortiert die Daten nach angegebenen Spalten. Groß-Kleinschreibung bei Texten wird ignoriert.
+     * Aufsteigend: A > B = 1
      * Wenn kein "index" angegeben, werden alle Daten sortiert.
      * Wenn "index" angegeben, werden nur die Daten unter diesem Index sortiert.
      * Wenn "newIndex" angegeben, wird die Sortierung unter "newIndex" abgelegt.
@@ -1297,7 +1013,7 @@ export class DataTable {
 
 
     /**
-     * Führt die angegebene Funktion für jeden Datensatz, oder jeden Datensatz im angegebenen index, aus.  
+     * Führt die angegebene Funktion für jeden Datensatz, oder jeden Datensatz im angegebenen index, aus.
      * @param {CallbackFunction<T>} fu - Funktion die pro Datensatz ausgeführt wird.
      * @param {string|Array<number>} [index] - optionaler Index Name oder Liste von Indexes der als Datenquelle verwendet wird
      * @param {any} [breakValue] - Optionaler Wert, wenn dieser von der Funktion zurückgegeben wird, wird Abgebrochen und dieser Wert zurückgegeben
@@ -1394,7 +1110,7 @@ export class DataTable {
     /**
      * Sucht in der Liste nach angegebener Quest und liefert das gefundene Objekt zurück
      * @param {Object<string,any>|CallbackFunction<T>} quest - Abfrage Objekt oder FilterFunktion
-     * @param {string|Array<number>} [index] - Optional Index der für die Suche verwendet wird 
+     * @param {string|Array<number>} [index] - Optional Index der für die Suche verwendet wird
      * @returns {T|undefined} DatenObjekt oder undefined wenn nicht gefunden.
      */
     find(quest, index) {
@@ -1455,8 +1171,8 @@ export class DataTable {
     /**
      * Sucht alle Objekte aus der Liste das mit dem übergebenen Objekt übereinstimmt und gibt eine Liste der gefundenen Objekte zurück.
      * @param {Object<string,any>|CallbackFunction<T>} quest - Abfrage Objekt oder FilterFunktion
-     * @param {string|Array<number>} [index] - Optional Index der für die Suche verwendet wird 
-     * @param {string} [newIndex] - Optional Name unter der der Filterindex abgelegt wird. 
+     * @param {string|Array<number>} [index] - Optional Index der für die Suche verwendet wird
+     * @param {string} [newIndex] - Optional Name unter der der Filterindex abgelegt wird.
      * @returns {Array<T>} Liste mit Datensatz Zeilen oder Leere Liste wenn nicht gefunden.
      */
     findAll(quest, index, newIndex) {
@@ -1545,7 +1261,7 @@ export class DataTable {
      * , forGroup: DataTable<T>["forGroup"]
      * , find: DataTable<T>["find"]
      * , findAll: DataTable<T>["findAll"]
-     * }} 
+     * }}
      */
     readOnly() {
         return {

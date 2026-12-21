@@ -120,7 +120,7 @@ import { Schema, InfoSchema } from "./infoschema.js";
  * @property {number} position - Spalten Position
  * @property {string} [format] - Name der Value Formatierungs-Funktion
 */
-export const InfoUITableCol_fields = ["column_name", "display_name", "position", "format"];
+export const InfoUITableCol_cols = ["column_name", "display_name", "position", "format"];
 export const InfoUITableCol_unique = "column_name";
 
 /**
@@ -139,7 +139,7 @@ export const InfoUIInputType_values = ["input_text", "input_number", "input_rang
  * property {string|undefined} action_module - Modul Name welches die Funktionalität bereit stellt
  * @property {string|undefined} action_function - Name der Funktion im Modul
  */
-export const InfoUIFormField_fields = ["field_name", "label", "position", "ui_element", "action_function"];
+export const InfoUIFormField_cols = ["field_name", "label", "position", "ui_element", "action_function"];
 export const InfoUIFormField_unique = "field_name";
 
 
@@ -151,7 +151,7 @@ export const InfoUIFormField_unique = "field_name";
  * @property {number} position - Position des Feldes
  * @property {string} [format] - Name der Value Formatierungs-Funktion
  */
-export const InfoUIDetailField_fields = ["field_name", "label", "position", "format"];
+export const InfoUIDetailField_cols = ["field_name", "label", "position", "format"];
 export const InfoUIDetailField_unique = "field_name";
 
 
@@ -166,7 +166,7 @@ export const InfoUIDetailField_unique = "field_name";
 
 export class InfoUIComponent {
     /**
-     * 
+     *
      * @param {string} id - ID der Komponente
      */
     constructor(id) {
@@ -211,11 +211,11 @@ export class InfoUIComponent {
      * @param {any} value - Wert der Formatiert wird
      * @returns {any} Formatierter Wert
      * @example
-    const AppFormatters = {  
-        currency: (val) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(val),  
-        date: (val) => new Intl.DateTimeFormat('de-DE').format(new Date(val)),  
-        uppercase: (val) => String(val).toUpperCase()  
-    };  
+    const AppFormatters = {
+        currency: (val) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(val),
+        date: (val) => new Intl.DateTimeFormat('de-DE').format(new Date(val)),
+        uppercase: (val) => String(val).toUpperCase()
+    };
      */
     getFormat(formatName, value) {
         if (this.formaters[formatName] && typeof this.formaters[formatName] == "function") {
@@ -232,24 +232,24 @@ export class InfoUIComponent {
 
     /**
      * Wird vom Controller aufgerufen, wenn die Komponente den Fokus hat
-     * @param {KeyboardEvent} e 
+     * @param {KeyboardEvent} e
      */
     handleKeyDown(e) { }
 
     /**
      * Wird vom Controller aufgerufen, wenn ein Klick innerhalb der Komponente erfolgt
-     * @param {MouseEvent} e 
+     * @param {MouseEvent} e
      */
     handleMouseClick(e) { } // Wird von Subklassen überschrieben
 
     /**
      * Wird vom Controller aufgerufen, wenn ein Klick innerhalb der Komponente erfolgt
-     * @param {MouseEvent} e 
+     * @param {MouseEvent} e
      */
     handleMouseDblClick(e) { } // Wird von Subklassen überschrieben
 
-    /** 
-     * Aktiviert das visuelle CSS-Styling für den Fokus 
+    /**
+     * Aktiviert das visuelle CSS-Styling für den Fokus
      * @param {boolean} isFocused - Setzt/ entfernt den Fokus
      */
     setFocused(isFocused) {
@@ -394,7 +394,7 @@ export class InfoUITable extends InfoUIComponent {
 
     /**
      * DatenTabelle setzen
-     * @param {DataTable<any>} newDataTable - neue Datentabelle setzen 
+     * @param {DataTable<any>} newDataTable - neue Datentabelle setzen
      * @param {string} [newDataIndex] - Optional neuer Index
      */
     set_dataTable(newDataTable, newDataIndex) {
@@ -434,8 +434,8 @@ export class InfoUITable extends InfoUIComponent {
     }
 
 
-    /** 
-     * Vom Controller delegiertes Event für die interne Tabellensteuerung 
+    /**
+     * Vom Controller delegiertes Event für die interne Tabellensteuerung
      * @param {KeyboardEvent} e - Tastatur Event
      */
     handleKeyDown(e) {
@@ -486,7 +486,7 @@ export class InfoUITable extends InfoUIComponent {
     /**
      * Checkt die Mouse Events
      * @param {MouseEvent} e - Maus Event
-     * @returns 
+     * @returns
      */
     handleMouseClick(e) {
         const target = e.target;
@@ -511,7 +511,7 @@ export class InfoUITable extends InfoUIComponent {
     /**
      * Checkt die Mouse Events
      * @param {MouseEvent} e - Maus Event
-     * @returns 
+     * @returns
      */
     handleMouseDblClick(e) {
         const target = e.target;
@@ -549,10 +549,10 @@ export class InfoUIForm extends InfoUIComponent {
 
         this.activeRowIdx = 0;
 
-        /** 
+        /**
          * Speicher für dynamische Select-Optionen, die nicht aus dem Schema kommen.
          * Format: { "feld_name": [[key, value], ... ] }
-         * @type {Map<string, Array<Array<any>>|Array<string>>} 
+         * @type {Map<string, Array<Array<any>>|Array<string>>}
          */
         this.dynamicOptions = new Map();
     }
@@ -662,8 +662,8 @@ export class InfoUIForm extends InfoUIComponent {
                 return `
                 <div class="form-group" data-focusable="true">
                     <label>${field.label}</label>
-                    <textarea 
-                        name="${field.field_name}" 
+                    <textarea
+                        name="${field.field_name}"
                         data-field="${field.field_name}"
                         class="ui-input ui-textarea"
                         rows="4">${cleanVal}</textarea>
@@ -724,7 +724,7 @@ export class InfoUIForm extends InfoUIComponent {
                 const actionName = field.action_function || field.field_name;
                 return `
                 <div class="form-group button-group">
-                    <button type="button" class="ui-btn" data-focusable="true" 
+                    <button type="button" class="ui-btn" data-focusable="true"
                             data-action="${actionName}">
                         ${field.label}
                     </button>
@@ -772,7 +772,7 @@ export class InfoUIForm extends InfoUIComponent {
 
     /**
      * DatenObjekt setzen
-     * @param {Object<string,any>} newDataObject - neue Datentabelle setzen 
+     * @param {Object<string,any>} newDataObject - neue Datentabelle setzen
      */
     set_dataObject(newDataObject) {
         this.dataObject = newDataObject;
@@ -788,8 +788,8 @@ export class InfoUIForm extends InfoUIComponent {
 
     /**
      * Erlaubt es der App, Dropdown-Daten zur Laufzeit zu setzen
-     * @param {string} fieldName 
-     * @param {Array<Array<any>>|Array<string>} options 
+     * @param {string} fieldName
+     * @param {Array<Array<any>>|Array<string>} options
      */
     setSelectOptions(fieldName, options) {
         this.dynamicOptions.set(fieldName, options);
@@ -829,7 +829,7 @@ export class InfoUIForm extends InfoUIComponent {
 
     /**
      * Validiert das gesamte Formular gegen ein Schema
-     * @param {Schema} [schema] 
+     * @param {Schema} [schema]
      * @returns {boolean}
      */
     validate(schema) {
@@ -871,8 +871,8 @@ export class InfoUIForm extends InfoUIComponent {
     }
 
 
-    /** 
-    * Vom Controller delegiertes Event für die interne Formularsteuerung 
+    /**
+    * Vom Controller delegiertes Event für die interne Formularsteuerung
     * @param {KeyboardEvent} e - Tastatur Event
     */
     handleKeyDown(e) {
@@ -950,7 +950,7 @@ export class InfoUIForm extends InfoUIComponent {
                 const val = target.value;
 
                 if (e.key === 'ArrowUp') {
-                    // Steht der Cursor in der allerersten Zeile? 
+                    // Steht der Cursor in der allerersten Zeile?
                     // Wenn vor dem Cursor kein Zeilenumbruch (\n) mehr kommt, sind wir ganz oben.
                     const befindetSichGanzOben = !val.substring(0, start).includes('\n');
                     if (befindetSichGanzOben) {
@@ -1117,7 +1117,7 @@ export class InfoUIVerticalForm extends InfoUIForm {
 
     /**
      * DatenTabelle setzen
-     * @param {DataTable<any>} newDataTable - neue Datentabelle setzen 
+     * @param {DataTable<any>} newDataTable - neue Datentabelle setzen
      * @param {string} [newDataIndex] - Optional neuer Index
      */
     set_dataTable(newDataTable, newDataIndex) {
@@ -1130,8 +1130,8 @@ export class InfoUIVerticalForm extends InfoUIForm {
     }
 
 
-    // /** 
-    //  * Vom Controller delegiertes Event für die interne Tabellensteuerung 
+    // /**
+    //  * Vom Controller delegiertes Event für die interne Tabellensteuerung
     //  * @param {KeyboardEvent} e - Tastatur Event
     //  */
     // handleKeyDown(e) {
@@ -1236,7 +1236,7 @@ export class InfoUIDatail extends InfoUIComponent {
 
     /**
      * DatenObjekt setzen
-     * @param {Object<string,any>} newDataObject - neue Datentabelle setzen 
+     * @param {Object<string,any>} newDataObject - neue Datentabelle setzen
      */
     set_dataObject(newDataObject) {
         this.dataObject = newDataObject;
@@ -1251,8 +1251,8 @@ export class InfoUIDatail extends InfoUIComponent {
     }
 
 
-    /** 
-     * Vom Controller delegiertes Event für die interne Tabellensteuerung 
+    /**
+     * Vom Controller delegiertes Event für die interne Tabellensteuerung
      * @param {KeyboardEvent} e - Tastatur Event
      */
     handleKeyDown(e) {
@@ -1350,8 +1350,8 @@ export class UiColumn {
 // infoui.js (Fortsetzung)
 export class UiController {
     /**
-     * 
-     * @param {HTMLElement} appContainer 
+     *
+     * @param {HTMLElement} appContainer
      */
     constructor(appContainer) {
         this.appContainer = appContainer;
@@ -1393,8 +1393,8 @@ export class UiController {
         this.switchFocus(this.columns.length - 1, 0);
     }
 
-    /** 
-     * Schaltet den Fokus sauber um (inkl. CSS-Visualisierung) 
+    /**
+     * Schaltet den Fokus sauber um (inkl. CSS-Visualisierung)
      * @param {number} colIdx - SpaltenIndex
      * @param {number} compIdx - KomponentenIndex
      */
@@ -1566,7 +1566,7 @@ const app_html = `
 //           ${field.label}
 //         </button>
 //       </div>
-//     </div>        
+//     </div>
 //   </f-item>
 
 
@@ -1575,7 +1575,7 @@ const app_html = `
 // RealtimeSync.js - Wiederverwendbares Client-Modul
 export class RealtimeSync {
     /**
-     * @param {string} serverUrl - ServerPfad 
+     * @param {string} serverUrl - ServerPfad
      * @param {UiController} uiController - Kontroller für die Grafische UI
      */
     constructor(serverUrl, uiController) {
@@ -1637,9 +1637,9 @@ export class RealtimeSync {
             console.log("vom Server: ", data);
 
             // Prüfen, ob diese Nachricht zu einer aktiven Anfrage gehört
-            if (data.requestId && this.pendingRequests.has(data.requestId)) {
-                const deferred = this.pendingRequests.get(data.requestId);
-                this.pendingRequests.delete(data.requestId); // Anfrage erledigt, löschen
+            if (data.request_id && this.pendingRequests.has(data.request_id)) {
+                const deferred = this.pendingRequests.get(data.request_id);
+                this.pendingRequests.delete(data.request_id); // Anfrage erledigt, löschen
 
                 // Promise auflösen und die Daten direkt zurückgeben!
                 deferred.resolve(data);
@@ -1733,7 +1733,7 @@ export class RealtimeSync {
                     // // Das generierte HTML in eine neue Spalte rendern und dem Controller übergeben
                     // if (generatedHtml && this.uiController) {
                     //     // Delegiert an den Controller
-                    //     this.uiController.renderOrUpdateColumn(data.tableName, data.targetType, incomingTable, generatedHtml);                        
+                    //     this.uiController.renderOrUpdateColumn(data.tableName, data.targetType, incomingTable, generatedHtml);
                     //     // const targetElement = AppCore.appendColumnHTML(data.tableName, generatedHtml);
                     //     // AppCore.renderOrUpdateColumn(data.tableName, data.targetType, incomingTable, generatedHtml);
 
@@ -1759,8 +1759,8 @@ export class RealtimeSync {
                     break;
 
                 case "DATA_MUTATED":
-                    // Ein anderer Nutzer hat Daten geändert. 
-                    // Hier prüfen, ob die geänderte Tabelle gerade offen ist, 
+                    // Ein anderer Nutzer hat Daten geändert.
+                    // Hier prüfen, ob die geänderte Tabelle gerade offen ist,
                     // und ob im Hintergrund neu anfordern oder updaten.
                     this.trigger("on-data-changed", data);
                     break;
@@ -1791,7 +1791,7 @@ export class RealtimeSync {
                     sessionStorage.setItem("spa_redirect_hash", window.location.hash);
                 }
 
-                // Seite neu laden. Da das Cookie ein Session-Cookie ist 
+                // Seite neu laden. Da das Cookie ein Session-Cookie ist
                 // und der Server das Token gelöscht hat, landet der User automatisch auf der Login-Seite.
                 window.location.reload();
                 return;
@@ -1901,7 +1901,7 @@ export class RealtimeSync {
 
 export class InfoRouter {
     /**
-     * Erzeugt aus einem String ein Objekt  
+     * Erzeugt aus einem String ein Objekt
      * Wandelt "id:456,name:hallo" in ein Objekt {id: "456", name: "hallo"} um.
      * @param {string} valueString - Wert der geparst wird
      * @returns {Object<string,any>}
@@ -2021,7 +2021,7 @@ infoUITable_form.add_field("position", "position", "input_number");
 infoUITable_form.add_field("format");
 
 // Formular Ansicht
-export const infoUIForm_list = new InfoUITable("form_fields", "Formular Fields");
+export const infoUIForm_list = new InfoUITable("form_cols", "Formular Fields");
 infoUIForm_list.add_col("field_name");
 infoUIForm_list.add_col("label");
 infoUIForm_list.add_col("position");

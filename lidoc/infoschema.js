@@ -1,5 +1,5 @@
 // =========================
-//  Schema und Typen 
+//  Schema und Typen
 // =========================
 // @ts-check
 
@@ -13,12 +13,14 @@ import { DataTable, getGSID, isNumber } from "./infodata.js";
 //   Typen
 // ---------
 
+/** @import {DataRows, QuestObject, TableObject} from "./infodata.js" */
+
 /**
  * @typedef {Object} ValidError
  * @property {boolean} valid - true wenn gültig
  * @property {string} [error] - Fehlermeldung wenn Ungültig
  * @property {string} [property] - Name der geprüften Property
- * @property {Array<ValidError>} [propValids] - Liste mit FehlerObjekten für jede Property 
+ * @property {Array<ValidError>} [propValids] - Liste mit FehlerObjekten für jede Property
  */
 
 // =============== SCHEMA ================
@@ -36,7 +38,7 @@ export const DataTypeArt_names = ["string", "number", "bigint", "boolean", "enum
  * @property {string} test - Der XPath-Ausdruck der Assert-Bedingung (z.B. "sum(PmtInf/CtrlSum) = GrpHdr/CtrlSum")
  * @property {string|undefined} [message] - Optionale Fehlermeldung aus der Dokumentation
  */
-export const AssertType_fields = ["gsid", "object_name", "test", "message"];
+export const AssertType_cols = ["gsid", "object_name", "test", "message"];
 export const AssertType_unique = "gsid";
 
 
@@ -48,7 +50,7 @@ export const AssertType_unique = "gsid";
  * @property {Array<any>} values - WertListe für den EnumTyp
  * @property {string|Array<string>|undefined} [more_enums] - Name einer Property oder Liste mit Properties die den Typ weiterer Enum Einträge im Objekt erlaubt
 */
-export const EnumType_fields = ["name", "values", "more_enums"];
+export const EnumType_cols = ["name", "values", "more_enums"];
 export const EnumTyp_unique = "name";
 
 
@@ -70,7 +72,7 @@ export const EnumTyp_unique = "name";
  * @property {number|string|undefined} [max_exclusive] - Maximalwert kleiner angegebenen Wert (für number, date, time, datetime, range)
  * @property {number|string|undefined} [max_inclusive] - Maximalwert kleiner gleich angegebenen Wert (für number, date, time, datetime, range)
  */
-export const SimpleType_fields = [
+export const SimpleType_cols = [
     "name" // Name des Datentypes
     , "art" // BasisTyp - default "string"
     , "length" // exakte Länge (für string, number(anzahl der zeichen ohne Vorzeichen), object?)
@@ -100,7 +102,7 @@ export const SimpleType_unique = "name";
  * @property {"NO"|"UPDATE"|"NULL"|"DEFAULT"} on_update - Regel für Update
  * @property {"NO"|"DELETE"|"NULL"|"DEFAULT"} on_delete - Regel für Löschen
  */
-export const RefType_fields = ["gsid", "name", "object_name", "object_props", "ref_name", "ref_props", "on_update", "on_delete"];
+export const RefType_cols = ["gsid", "name", "object_name", "object_props", "ref_name", "ref_props", "on_update", "on_delete"];
 export const RefType_unique = "gsid";
 
 
@@ -112,7 +114,7 @@ export const RefType_unique = "gsid";
  * @property {string} object_name - Name des ObjectType
  * @property {Array<string>} object_props - Eigenschaftsnamen(Properties) die zusammen eine Eindeutigkeit ergeben
  */
-export const UniqueType_fields = ["gsid", "name", "object_name", "object_props"];
+export const UniqueType_cols = ["gsid", "name", "object_name", "object_props"];
 export const UniqueType_unique = "gsid";
 
 
@@ -125,12 +127,12 @@ export const UniqueType_unique = "gsid";
  * @property {number} pos - Feld/Spalten Position im Objekt ????
  * @property {string} [prop_type] - Default: "string" - Name des Types der Eigenschaft
  * @property {boolean} [is_list] - Default: false, wenn max -1 oder größer 1 kann die Property nur der "prop_type" sein oder eine Liste von "prop_type"n. true: ist immer eine Liste.
- * @property {number} [min] - Default: 1(erforderlich) - Minimales vorkommen der Spalte. 0: diese Spalte ist optional, -1: Spalte is Auswahlspalte 
- * @property {number} [max] - Default: 1(nur ein mal) -  größer 1: Ist eine Liste mit maximal n Eigenschaften, -1: ist eine unendliche Liste 
+ * @property {number} [min] - Default: 1(erforderlich) - Minimales vorkommen der Spalte. 0: diese Spalte ist optional, -1: Spalte is Auswahlspalte
+ * @property {number} [max] - Default: 1(nur ein mal) -  größer 1: Ist eine Liste mit maximal n Eigenschaften, -1: ist eine unendliche Liste
  * @property {any|undefined} [default] - Optional: Standardwert der Eigenschaft
  * @property {any|undefined} [fix] - Optional: Fixer Wert der Eigenschaft
 */
-export const PropType_fields = ["gsid", "object_name", "name", "pos", "prop_type", "is_list", "min", "max", "default", "fix"];
+export const PropType_cols = ["gsid", "object_name", "name", "pos", "prop_type", "is_list", "min", "max", "default", "fix"];
 export const PropType_unique = "gsid";
 
 
@@ -152,7 +154,7 @@ export const PropType_unique = "gsid";
  * @property {string|Array<string>|undefined} [more_attributes] - Name einer Property oder Liste mit Properties die den Typ weiterer Attribute im Objekt erlaubt
  * @property {string|Array<string>|undefined} [more_properties] - Name einer Property oder Liste mit Properties die den Typ weiterer Properties im Objekt erlaubt
  */
-export const DataType_fields = ["name", "art", "base_name", "simple_types", "id", "more_attributes", "more_properties"];
+export const DataType_cols = ["name", "art", "base_name", "simple_types", "id", "more_attributes", "more_properties"];
 export const DataType_unique = "name";
 
 
@@ -166,7 +168,7 @@ export const DataType_unique = "name";
  * @property {string} [date] - Datum(ISO)
  * @property {string} text - InfoText
 */
-export const InfoText_fields = ["gsid", "type_name", "prop_gsid", "lang", "date", "text"];
+export const InfoText_cols = ["gsid", "type_name", "prop_gsid", "lang", "date", "text"];
 export const InfoText_unique = "gsid";
 
 /**
@@ -186,14 +188,14 @@ export const InfoText_unique = "gsid";
 // =============== ENDE SCHEMA ================
 export class InfoSchema {
     constructor() {
-        this.datatypes = [[...DataType_fields]];
-        this.simpletypes = [[...SimpleType_fields]];
-        this.properties = [[...PropType_fields]];
-        this.uniques = [[...UniqueType_fields]];
-        this.enums = [[...EnumType_fields]];
-        this.refs = [[...RefType_fields]];
-        this.infos = [[...InfoText_fields]];
-        this.asserts = [[...AssertType_fields]]; // XML Schema 1.1
+        this.datatypes = [[...DataType_cols]];
+        this.simpletypes = [[...SimpleType_cols]];
+        this.properties = [[...PropType_cols]];
+        this.uniques = [[...UniqueType_cols]];
+        this.enums = [[...EnumType_cols]];
+        this.refs = [[...RefType_cols]];
+        this.infos = [[...InfoText_cols]];
+        this.asserts = [[...AssertType_cols]]; // XML Schema 1.1
     }
     /** @type {"infoSchema"} */
     infotype = "infoSchema";
@@ -216,7 +218,7 @@ export class InfoSchema {
     /** @type {Array<Array<any>>} */
     infos = [];
     /** @type {Array<Array<any>>}  XML-Schema 1.1*/
-    asserts = []; // Neu hinzugefügt    
+    asserts = []; // Neu hinzugefügt
 };
 
 
@@ -231,7 +233,7 @@ const SchemaList = new Map();
 // -----------
 
 // DataType.simple_types <--1:n-- DataTyp <--1:1--> SimpleType(ist zusätzlich auch als Datentyp angelegt)
-//         . <--1:n-- PropertyType.obect_type (Spalten bei einem DataType.art = "object"|"group") 
+//         . <--1:n-- PropertyType.obect_type (Spalten bei einem DataType.art = "object"|"group")
 //                                .prop_type <--1:1--> DataType (Typ der Spalte)
 
 
@@ -247,29 +249,29 @@ export class Schema {
     version = ""
 
     /** @type {DataTable<RefType>} Liste mit Referenzen Typen */
-    #refList = new DataTable("refs", [RefType_fields], RefType_unique);
+    #refList = new DataTable("refs", [RefType_cols], RefType_unique);
 
     /** @type {DataTable<UniqueType>} Liste mit Unique Typen */
-    #uniqueList = new DataTable("uniques", [UniqueType_fields], UniqueType_unique);
+    #uniqueList = new DataTable("uniques", [UniqueType_cols], UniqueType_unique);
 
     /** @type {DataTable<EnumType>} Liste mit Enum Objekten */
-    #enumList = new DataTable("enums", [EnumType_fields], EnumTyp_unique);
+    #enumList = new DataTable("enums", [EnumType_cols], EnumTyp_unique);
 
     /**  @type {DataTable<SimpleType>} Liste mit DatenTypen */
-    #simpleTypeList = new DataTable("simpletypes", [SimpleType_fields], SimpleType_unique);
+    #simpleTypeList = new DataTable("simpletypes", [SimpleType_cols], SimpleType_unique);
 
 
     /** @type {DataTable<PropertyType>} Liste mit Objekt PropTypen */
-    #propList = new DataTable("properties", [PropType_fields], PropType_unique);
+    #propList = new DataTable("properties", [PropType_cols], PropType_unique);
 
     /** @type {DataTable<DataType>}  Liste aller Typen */
-    #dataTypeList = new DataTable("datatypes", [DataType_fields], DataType_unique);
+    #dataTypeList = new DataTable("datatypes", [DataType_cols], DataType_unique);
 
     /** @type {DataTable<InfoText>} Liste mit InformationsTexten */
-    #infoList = new DataTable("infos", [InfoText_fields], InfoText_unique);
+    #infoList = new DataTable("infos", [InfoText_cols], InfoText_unique);
 
     /** @type {DataTable<AssertType>} Liste mit Asserts */
-    #assertList = new DataTable("asserts", [AssertType_fields], AssertType_unique);
+    #assertList = new DataTable("asserts", [AssertType_cols], AssertType_unique);
 
 
     // Tabellen (ReadOnly) für Listen Funktionen
@@ -342,7 +344,7 @@ export class Schema {
      * Fügt einen zusätzlichen AuswahlTyp im Schema hinzu. (Existiert der SimpleType schon wird kein Neuer hinzugefügt)
      * @param {string} type_name - Name(id) des Types
      * @param {string|Array<string>} multi_type_name - Name(id) des hinzufügenden simplen Datentypes
-     * @returns {string|number|undefined} ID oder Datensatz Position wenn erfolgreich 
+     * @returns {string|number|undefined} ID oder Datensatz Position wenn erfolgreich
      */
     addMultiType(type_name, multi_type_name) {
         const dataType = this.#dataTypeList.getObject(type_name);
@@ -396,7 +398,7 @@ export class Schema {
      * @returns {string|number|undefined} ID oder Datensatzposition wenn erfolgreich
      */
     addMoreProperties(type_name, property_id) {
-        return this.#dataTypeList.addCellArrayValue(type_name, "moreProperties", property_id);
+        return this.#dataTypeList.addCellArrayValue(type_name, "more_properties", property_id);
     }
 
 
@@ -407,7 +409,7 @@ export class Schema {
      * @returns {string|number|undefined} ID wenn erfolgreich
      */
     addMoreAttributes(type_name, attribute_id) {
-        return this.#dataTypeList.addCellArrayValue(type_name, "moreAttributes", attribute_id);
+        return this.#dataTypeList.addCellArrayValue(type_name, "more_attributes", attribute_id);
     }
 
 
@@ -555,7 +557,7 @@ export class Schema {
 
 
     /**
-     * Ändert eine Bestehende Property. GSID muss in den optionen angegeben werden.  
+     * Ändert eine Bestehende Property. GSID muss in den optionen angegeben werden.
      * Es wird kein Objekttyp angelegt.
      * @param {Partial<PropertyType>} options - Geänderte Property Optionen
      * @returns {string} ID wenn erfolgreich
@@ -578,7 +580,7 @@ export class Schema {
     /**
      * Gibt eine Liste von Eigenschaften für ein Object zurück
      * @param {string} object_name - Name das Objektes
-     * @returns {Array<PropertyType>} Gefundene Eigenschaften 
+     * @returns {Array<PropertyType>} Gefundene Eigenschaften
      */
     getObjProperties(object_name) {
         return this.#propList.findAll({ object_name });
@@ -598,7 +600,7 @@ export class Schema {
     /**
      * Registriert einen EnumTyp im Schema
      * @param {Partial<EnumType>} options - Setzt einen SchemaTyp
-     * @param {string} [info] - Optional Infotext 
+     * @param {string} [info] - Optional Infotext
      * @returns {string|undefined} Enum-Name wenn erfolgreich
      */
     setEnum(options, info) {
@@ -634,7 +636,7 @@ export class Schema {
         }
 
         if (Array.isArray(value)) {
-            obj.values.concat(value);
+            obj.values.push(...value);
         } else {
             obj.values.push(value);
         }
@@ -725,7 +727,6 @@ export class Schema {
     getAllTypeNames() {
         return [...this.#dataTypeList.rowMap.keys()];
     }
-
 
     /**
      * Prüft einen Wert gegen einen Simplen Typ
@@ -902,7 +903,7 @@ export class Schema {
         const dataType = this.#dataTypeList.getObject(typeName);
         if (!dataType) return { valid: true }; // Basis-Fall
 
-        // Bei "multi" alle 
+        // Bei "multi" alle
         if (dataType.art == "multi") {
             const multiTypes = [...dataType?.multi_types || ["string"]];
             let validObj = { valid: true };
@@ -924,8 +925,63 @@ export class Schema {
             return { valid: false, error: `${typeName}.${propertyName} nicht gefunden!` };
         }
 
+
+        // Standardwerte für min/max absichern
+        const min = prop.min ?? 1;
+        const max = prop.max ?? 1;
+        const targetType = prop.prop_type || "string";
+
+        // 1. Pflichtfeld-Prüfung (wenn Wert leer/nicht vorhanden ist)
+        if (value === undefined || value === null || value === "") {
+            // Optionales Feld (min <= 0) oder es existiert ein Default-Wert -> gültig
+            if (min <= 0 || prop.default !== undefined) {
+                return { valid: true };
+            }
+            return { valid: false, error: `Pflichtfeld '${propertyName}' fehlt.` };
+        }
+
+        // 2. Fixwert-Prüfung
+        if (prop.fix !== undefined && value !== prop.fix) {
+            return { valid: false, error: `'${propertyName}' muss exakt den Wert '${prop.fix}' haben.` };
+        }
+
+        // 3. Prüfen, ob das Feld eine Liste ist oder sein kann
+        const canBeList = prop.is_list === true || max > 1 || max === -1;
+
+        if (Array.isArray(value)) {
+            if (!canBeList) {
+                return { valid: false, error: `'${propertyName}' erlaubt keine Liste.` };
+            }
+            if (min > 0 && value.length < min) {
+                return { valid: false, error: `'${propertyName}' benötigt mindestens ${min} Einträge.` };
+            }
+            if (max !== -1 && value.length > max) {
+                return { valid: false, error: `'${propertyName}' erlaubt maximal ${max} Einträge.` };
+            }
+
+            // Jedes einzelne Element der Liste gegen den Zieldatentyp prüfen
+            for (let i = 0; i < value.length; i++) {
+                const itemValid = this.validateDataType(targetType, value[i]);
+                if (!itemValid.valid) {
+                    return {
+                        valid: false,
+                        error: `Eintrag [${i}] in '${propertyName}': ${itemValid.error}`
+                    };
+                }
+            }
+            return { valid: true };
+        }
+
+        // 4. Wenn es kein Array ist, aber zwingend eine Liste sein muss
+        if (prop.is_list === true) {
+            return { valid: false, error: `'${propertyName}' muss eine Liste (Array) sein.` };
+        }
+
+        // 5. Einzelwert gegen den eigentlichen Zieldatentyp prüfen
+        return this.validateDataType(targetType, value);
+
         // Eigenschaft prüfen
-        return this.validateDataType(prop.gsid, value);
+        //return this.validateDataType(prop.gsid, value);
     }
 
 
@@ -977,7 +1033,7 @@ export class Schema {
 
 
     /**
-     * 
+     *
      * @returns {InfoSchema}
      */
     toSchemaObj() {
@@ -1000,7 +1056,7 @@ export class Schema {
 
     /**
      * Liefert das Schema als JsonString zurück
-     * @returns {string} schema als JSON-String 
+     * @returns {string} schema als JSON-String
      */
     toString() {
         /** @type {InfoSchema} */
@@ -1035,14 +1091,14 @@ export class Schema {
         this.#name = obj.name || "";
         this.version = obj.version || "";
 
-        this.#dataTypeList = new DataTable("datatypes", obj.datatypes || [DataType_fields], DataType_unique);
-        this.#simpleTypeList = new DataTable("simpletypes", obj.simpletypes || [SimpleType_fields], SimpleType_unique);
-        this.#propList = new DataTable("properties", obj.properties || [PropType_fields], PropType_unique);
-        this.#uniqueList = new DataTable("uniques", obj.uniques || [UniqueType_fields], UniqueType_unique);
-        this.#enumList = new DataTable("enums", obj.enums || [EnumType_fields], EnumTyp_unique);
-        this.#refList = new DataTable("refs", obj.refs || [RefType_fields], RefType_unique);
-        this.#infoList = new DataTable("infos", obj.infos || [InfoText_fields], InfoText_unique);
-        this.#assertList = new DataTable("asserts", obj.asserts || [AssertType_fields], AssertType_unique)
+        this.#dataTypeList = new DataTable("datatypes", obj.datatypes || [DataType_cols], DataType_unique);
+        this.#simpleTypeList = new DataTable("simpletypes", obj.simpletypes || [SimpleType_cols], SimpleType_unique);
+        this.#propList = new DataTable("properties", obj.properties || [PropType_cols], PropType_unique);
+        this.#uniqueList = new DataTable("uniques", obj.uniques || [UniqueType_cols], UniqueType_unique);
+        this.#enumList = new DataTable("enums", obj.enums || [EnumType_cols], EnumTyp_unique);
+        this.#refList = new DataTable("refs", obj.refs || [RefType_cols], RefType_unique);
+        this.#infoList = new DataTable("infos", obj.infos || [InfoText_cols], InfoText_unique);
+        this.#assertList = new DataTable("asserts", obj.asserts || [AssertType_cols], AssertType_unique)
         return true;
     }
 
@@ -1057,6 +1113,124 @@ export class Schema {
 
         const obj = JSON.parse(jsonString);
         return this.setFromObject(obj);
+    }
+
+
+    /**
+     * Vergleicht dieses Schema (oldSchema) mit einem neuen Schema (newSchema)
+     * und gibt alle Unterschiede im InfoData-Format (2D-Arrays) zurück.
+     *
+     * @param {Schema} newSchema - Das neue Schema zum Vergleich
+     * @returns {Object<string,DataRows>} InfoData-Objekt mit der Tabelle "schema_changes"
+     */
+    diff(newSchema) {
+        // Header im gewohnten InfoData-Format (Array of Arrays)
+        /** @type {DataRows} */
+        const changes = [
+            ["category", "action", "target_id", "field", "old_value", "new_value"]
+        ];
+
+        /**
+         *
+         * @param {any} val - Wert einer Spalte
+         * @returns {any}
+         */
+        const formatCell = (val) => {
+            if (val === undefined || val === null) return null;
+            if (typeof val === "object") return JSON.stringify(val);
+            return val;
+        };
+
+        /**
+         * Hilfsfunktion zum Vergleichen zweier Listen von Schema-Objekten
+         * @template {Object<string,any>} T
+         * @param {string} category - Name der Kategorie (z. B. "property")
+         * @param {DataTable<T>} oldItems - Objekte aus dem alten Schema
+         * @param {DataTable<T>} newItems - Objekte aus dem neuen Schema
+         */
+        const compareCollection = (category, oldItems, newItems) => {
+            //const oldMap = new Map(oldItems.map(item => [getKey(item), item]));
+            //const newMap = new Map(newItems.map(item => [getKey(item), item]));
+
+            // 1. Prüfen auf gelöschte oder geänderte Einträge
+            //for (const [key, oldObj] of oldMap.entries()) {
+            for (let i = 1; i < oldItems.rows.length; i++) {
+                /** @type {T|undefined} */
+                const oldObj = oldItems.getObject(i);
+                if (!oldObj) { continue; }
+
+                const key = oldItems.getID(oldObj);
+                if (!key) { continue; }
+
+                /** @type {T|undefined} */
+                const newObj = newItems.getObject(key);
+                if (!newObj || !newItems.has(key)) {
+                    changes.push([category, "REMOVED", key, "*", JSON.stringify(oldObj), null]);
+                    continue;
+                }
+
+                //const allFields = new Set([...Object.keys(oldObj), ...Object.keys(newObj)]);
+
+                //for (const field of allFields) {
+                for (let j = 0; j < oldItems.columns.length; j++) {
+                    const field = oldItems.columns[j];
+
+                    // Interne oder rein beschreibende Felder bei Bedarf ausschließen
+                    //if (field === "gsid") continue;
+
+                    const oldVal = oldObj[field];
+                    const newVal = newObj[field];
+
+                    // Vergleich über JSON.stringify fängt auch Arrays (z. B. enum values, object_props) sauber ab
+                    const oldStr = oldVal !== undefined ? JSON.stringify(oldVal) : null;
+                    const newStr = newVal !== undefined ? JSON.stringify(newVal) : null;
+
+                    if (oldStr !== newStr) {
+                        changes.push([
+                            category,
+                            "MODIFIED",
+                            key,
+                            field,
+                            formatCell(oldVal),
+                            formatCell(newVal)
+                        ]);
+                    }
+                }
+            }
+
+            // 2. Prüfen auf neu hinzugekommene Einträge
+            //for (const [key, newObj] of newMap.entries()) {
+            for (let i = 1; i < newItems.rows.length; i++) {
+                /** @type {T|undefined} */
+                const newObj = newItems.getObject(i);
+                if (!newObj) { continue; }
+
+                const key = newItems.getID(newObj);
+                if (!key) { continue; }
+
+                if (!oldItems.has(key)) {
+                    changes.push([category, "ADDED", key, "*", null, JSON.stringify(newObj)]);
+                }
+            }
+        };
+
+
+        // Alle Schema-Bereiche vergleichen (alle Objekte über findAll({}) aus den internen Listen holen)
+        compareCollection("datatype", this.#dataTypeList, newSchema.#dataTypeList);
+
+        compareCollection("property", this.#propList, newSchema.#propList);
+
+        compareCollection("simpletype", this.#simpleTypeList, newSchema.#simpleTypeList);
+
+        compareCollection("enum", this.#enumList, newSchema.#enumList);
+
+        compareCollection("ref", this.#refList, newSchema.#refList);
+
+        compareCollection("unique", this.#uniqueList, newSchema.#uniqueList);
+
+        return {
+            schema_changes: changes
+        };
     }
 
 
@@ -1123,9 +1297,9 @@ infoSchema.setDataType({ name: "string_number", art: "multi", multi_types: ["str
 infoSchema.setDataType({ name: "EnumType", art: "object", id: "name" });
 infoSchema.addProperty("EnumType", "name");
 infoSchema.addProperty("EnumType", "values", { prop_type: "string_number", is_list: true, min: 0, max: -1 });
-infoSchema.addProperty("EnumType", "moreEnums", {is_list: true, min: 0, max: -1 });
+infoSchema.addProperty("EnumType", "more_enums", { is_list: true, min: 0, max: -1 });
 
-infoSchema.setRef({name: "enum_type", object_name: "EnumType", object_props: ["name"], ref_name: "DataType", ref_props: ["name"]});
+infoSchema.setRef({ name: "enum_type", object_name: "EnumType", object_props: ["name"], ref_name: "DataType", ref_props: ["name"] });
 
 // SimpleType
 infoSchema.setDataType({ name: "SimpleType", art: "object", id: "name" });
@@ -1143,7 +1317,7 @@ infoSchema.addProperty("SimpleType", "min_exclusive", { prop_type: "string_numbe
 infoSchema.addProperty("SimpleType", "max_exclusive", { prop_type: "string_number", min: 0 });
 infoSchema.addProperty("SimpleType", "max_inclusive", { prop_type: "string_number", min: 0 });
 
-infoSchema.setRef({name: "simple_type", object_name: "SimpleType", object_props: ["name"], ref_name: "DataType", ref_props: ["name"]});
+infoSchema.setRef({ name: "simple_type", object_name: "SimpleType", object_props: ["name"], ref_name: "DataType", ref_props: ["name"] });
 
 
 // RefType
@@ -1151,7 +1325,7 @@ infoSchema.setDataType({ name: "RefType", art: "object", id: "gsid" });
 infoSchema.addProperty("RefType", "gsid");
 infoSchema.addProperty("RefType", "name");
 infoSchema.addProperty("RefType", "object_name");
-infoSchema.addProperty("RefType", "object_props", {is_list: true, max: -1 });
+infoSchema.addProperty("RefType", "object_props", { is_list: true, max: -1 });
 infoSchema.addProperty("RefType", "ref_name");
 infoSchema.addProperty("RefType", "ref_props", { is_list: true, max: -1 });
 infoSchema.addProperty("RefType", "on_update", { prop_type: "onupdate" });
@@ -1181,7 +1355,7 @@ infoSchema.addProperty("PropertyType", "max", { prop_type: "int", default: 1, mi
 infoSchema.addProperty("PropertyType", "default", { prop_type: "any", min: 0 });
 infoSchema.addProperty("PropertyType", "fix", { prop_type: "any", min: 0 });
 
-infoSchema.setRef({name: "prop_type", object_name: "PropertyType", object_props: ["object_name"], ref_name: "DataType", ref_props: ["name"]});
+infoSchema.setRef({ name: "prop_type", object_name: "PropertyType", object_props: ["object_name"], ref_name: "DataType", ref_props: ["name"] });
 
 // DataTyp
 infoSchema.setDataType({ name: "DataType", art: "object", id: "name" });
@@ -1202,4 +1376,3 @@ infoSchema.addProperty("InfoText", "prop_gsid", { min: 0 });
 infoSchema.addProperty("InfoText", "lang", { default: "de", min: 0 });
 infoSchema.addProperty("InfoText", "date", { min: 0 });
 infoSchema.addProperty("InfoText", "text");
-

@@ -6,8 +6,10 @@
 import { join } from "path";
 import { mkdir } from "fs/promises";
 import { InfoSchema } from "./infoschema.js";
-import { InfoUITableCol_fields, InfoUIFormField_fields } from "./infoui.js";
-import { DBDriver } from "./infodata.js"
+import { InfoUITableCol_cols, InfoUIFormField_cols } from "./infoui.js";
+import { DataTable, LockData_cols, StateObject_cols } from "./infodata.js";
+import { DBDriver } from "./db-driver.js";
+import { error, table } from "console";
 
 //import { JsonFileDriver } from "./db_drivers.js";
 
@@ -17,21 +19,13 @@ import { DBDriver } from "./infodata.js"
 
 /**
  * DatenTypen vom Schema
- * @import {ApplicationConfig, ClientServerMessage, Token, DriverConfig} from "./infodata.js"
+ * @import {ApplicationConfig, ClientServerMessage, Token, LockData, TableObject, QuestObject, ErrorObject, StateObject, DataRows} from "./infodata.js"
  */
 
 
-/**
- * Repräsentiert eine aktive Bearbeitungssperre eines Datensatzes (Concurrency Management).
- * Existiert rein In-Memory auf dem Server.
- * @typedef {Object} LockData
- * @property {string} lockKey - Zusammengesetzter Key aus `driverId_tableName_recordId`
- * @property {string} driverId - ID des betroffenen Treibers
- * @property {string} tableName - Name der editierten Tabelle
- * @property {string} recordId - Eindeutige ID des Datensatzes (Wert der ID-Spalte)
- * @property {string} username - Name des Benutzers, der den Datensatz aktuell sperrt
- * @property {string} lockTime - Uhrzeit des Sperr-Zeitpunkts (LocaleTimeString)
- */
+/** @type {DataTable<LockData>} */
+const LockList = new DataTable("lockdata", [LockData_cols], "gsid");
+
 
 
 // =========================================================================
@@ -42,7 +36,7 @@ import { DBDriver } from "./infodata.js"
 // Aufruf-Beispiel: bun run server.js --name="MeinLagerSystem"
 const args = Bun.argv;
 const nameArg = args.find(arg => arg.startsWith("--name="));
-const APP_NAME = nameArg ? nameArg.split("=")[1] : "Standard_Echtzeit_App";
+const APP_NAME = nameArg ? nameArg.split("=")[1] : "info_app";
 
 console.log(`\n=== Bootstrapping gestartet: "${APP_NAME}" ===`);
 
@@ -81,10 +75,53 @@ function getConfigFilePath() {
     return join(getProjectFolder(), "config.json");
 }
 
+
+/**
+ * Liefert die Indexes für Spaltennamen zurück
+ * @param {string|Array<string>} colNames - SpaltenNamen nach denen gesucht wird
+ * @param {Array<string>} cols - Spalten in denen gesucht wird
+ * @returns {number|Array<number>} IndexListe der SpaltenNamen
+ */
+function getColIndex(colNames, cols) {
+    /** @type {Array<number>} */
+    const index_list = [];
+    if (Array.isArray(colNames)) {
+        for (let i = 0; i < colNames.length; i++) {
+            index_list.push(cols.indexOf(colNames[i]));
+        }
+        return index_list;
+    } else {
+        // Spalte ist string
+        return cols.indexOf(colNames);
+    }
+}
+
+/**
+ * Liefert die Werte von angegeben SpaltenIndexes zurück
+ * @param {number|Array<number>} colIndex - SpaltenIndex nach denen gesucht wird
+ * @param {Array<any>} cols - Spalten in denen gesucht wird
+ * @returns {any|Array<any>} Werte der angeforderten Spalten
+ */
+function getColValues(colIndex, cols) {
+    /** @type {Array<any>} */
+    const index_list = [];
+    if (Array.isArray(colIndex)) {
+        for (let i = 0; i < colIndex.length; i++) {
+            index_list.push(cols[colIndex[i]]);
+        }
+        return index_list;
+    } else {
+        // Spalte ist string
+        return cols[colIndex];
+    }
+}
+
+
+
 /**
  * Speichert die gesamte Anwendungskonfiguration direkt als Datei ab.
  * (Wird nicht durch einen DBDriver geschleust, da rein lokale Benutzer-Einstellung)
- * @param {ApplicationConfig} configData 
+ * @param {ApplicationConfig} configData
  */
 async function saveApplicationConfig(configData) {
     const filePath = getConfigFilePath();
@@ -99,7 +136,7 @@ async function saveApplicationConfig(configData) {
 }
 
 /**
- * Lädt die Konfiguration aus dem Benutzerverzeichnis. 
+ * Lädt die Konfiguration aus dem Benutzerverzeichnis.
  * Wenn noch keine existiert, wird der Zustand "NULL" initialisiert.
  * @returns {Promise<ApplicationConfig>}
  */
@@ -120,8 +157,6 @@ async function loadOrInitializeConfig() {
         , isNewSystem: true
         , drivers: []
         , defaultDriverId: null
-        , infoTables: [[...InfoUITableCol_fields]]
-        , infoForms: [[...InfoUIFormField_fields]]
     };
 
     await saveApplicationConfig(freshConfig);
@@ -160,10 +195,10 @@ function renderLoginForm(errorMessage = "", nextUrl = "/", reason = "") {
     <body>
         <div class="login-card">
             <h2>Anmelden</h2>
-            
+
             ${infoMessage ? `<div class="info">${infoMessage}</div>` : ''}
             ${errorMessage ? `<div class="error">${errorMessage}</div>` : ''}
-            
+
             <!-- Formular sendet ganz normal per POST an /login -->
             <form method="POST" action="/login" id="loginForm">
                 <!-- Das Feld wird primär vom Server befüllt (z.B. '/') -->
@@ -216,17 +251,17 @@ export class RealtimeServer {
 
         this.sessionTimeout = sessionTimeout;
 
-        /** 
+        /**
          * Instanziierte und aktive Treiber im Speicher des Servers.
          * Key ist die driverId aus der Konfiguration.
-         * @type {Map<string,DBDriver>} 
+         * @type {Map<string,DBDriver>}
          */
         this.activeDrivers = new Map();
 
-        /** 
+        /**
          * Aktive Editier-Sperren im Speicher (In-Memory).
          * Key ist zusammengesetzt aus driverId_tableName_recordId.
-         * @type {Map<string,LockData>} 
+         * @type {Map<string,LockData>}
          */
         this.activeLocks = new Map();
 
@@ -293,10 +328,10 @@ export class RealtimeServer {
 
     // Hilfsfunktion um ein bestimmtes Cookie aus dem Header-String zu lesen
     /**
-     * 
+     *
      * @param {string} cookieString - Cookie Header
      * @param {string} name - Name der Header Eigenschaft
-     * @returns 
+     * @returns
      */
     getCookie(cookieString, name) {
         if (!cookieString) return null;
@@ -311,15 +346,15 @@ export class RealtimeServer {
     /**
      * Gibt eine Message zum zurücksenden eines Fehlers zurück.
      * @param {string} message - Fehlermeldung
-     * @param {string|undefined} requestId - Fehlermeldung
+     * @param {string|undefined} request_id - Fehlermeldung
      * @returns {ClientServerMessage}
      */
-    getErrorMessage(message, requestId) {
+    getErrorMessage(message, request_id) {
         /** @type {ClientServerMessage} */
         return {
             type: "ERROR"
-            , requestId
-            , payload: { message }
+            , request_id
+            , message
         };
     }
 
@@ -332,7 +367,11 @@ export class RealtimeServer {
         /** @type {ClientServerMessage} */
         return {
             type: "LOCK_UPDATED"
-            , payload: this.activeLocks.values()
+            , table_objects: {
+                locks: {
+                    rows: LockList.rows
+                }
+            }
         };
     }
 
@@ -341,7 +380,7 @@ export class RealtimeServer {
      * Startet den nativen Bun-HTTP- und WebSocket-Server
      */
     start() {
-        /** @type {Bun.Server<{userId: string, username: string, exp: number}>} */
+        /** type {Bun.Server<{userId: string, username: string, exp: number}>} */
         const server = Bun.serve({
             port: this.port,
             //@ts-ignore
@@ -405,7 +444,7 @@ export class RealtimeServer {
                             status: 303, // 303 See Other zwingt den Browser nach einem POST zu einem sauberen GET-Request
                             headers: {
                                 "Location": new URL(nextUrl, req.url).toString(),
-                                "Set-Cookie": `auth_token=${token.gsid}; Path=/; HttpOnly; SameSite=Strict` // "; Secure" hinzufügen in Echtsystemen 
+                                "Set-Cookie": `auth_token=${token.gsid}; Path=/; HttpOnly; SameSite=Strict` // "; Secure" hinzufügen in Echtsystemen
                             }
                         });
 
@@ -494,38 +533,43 @@ export class RealtimeServer {
 
                     console.log(`Client verbunden (ID: ${ws.data.userId})`);
 
+                    // Mit APP gruppe verbinden
+                    ws.subscribe("app_group");
+
                     // Jedes Mal beim Verbindungsaufbau prüfen wir frisch den Zustand der config.json
                     const currentConfig = await loadOrInitializeConfig();
 
-                    // Initialisierung der ersten Menüspalte für den Browser
-                    const startMenuRows = [["ID", "Label", "TargetType", "Payload"]];
-
-                    // Diese Verwaltungs-Punkte stehen IMMER zur Verfügung, um das System live anzupassen
-                    startMenuRows.push(["sys_schema_edit", "Schema Bearbeitung", "CONFIG_SCHEMA", ""]);
-                    startMenuRows.push(["sys_ui_edit", "UI Darstellung Bearbeiten", "CONFIG_UI", ""]);
-                    startMenuRows.push(["sys_drivers_edit", "Daten-Verbindungen Verwalten", "CONFIG_DRIVERS", ""]);
+                    const driver_list = [["id", "name"]];
 
                     // Erst wenn das System eingerichtet ist, listen wir die echten Datenquellen auf
                     if (!currentConfig.isNewSystem && this.activeDrivers.size > 0) { //
-                        for (const driverCfg of currentConfig.drivers) { //
-                            startMenuRows.push([ //
-                                driverCfg.id, //
-                                `Datenquelle: ${driverCfg.name}`, //
-                                "DRIVER_MAIN", //
-                                driverCfg.id //
-                            ]); //
-                        } //
+                        const driverIds = [...this.activeDrivers.keys()];
+                        for (let i = 0; i < driverIds.length; i++) {
+                            const driver_obj = this.activeDrivers.get(driverIds[i]);
+                            if (driver_obj) {
+                                driver_list.push([driver_obj.id, driver_obj.name])
+                            }
+                        }
                     }
 
                     // Schicke dem Client das initiale State-Paket über den Socket
                     /** @type {ClientServerMessage} */
                     const init_data = {
                         type: "INITIAL_STATE"
-                        //locks: Object.fromEntries(this.activeLocks), // Aktuelle Sperren als Objekt
-                        //id: "root_column",
-                        , targetType: "MENU"
-                        //title: `${currentConfig.appName} - Hauptmenü`,
-                        , payload: currentConfig
+                        , table_objects: {
+                            drivers: {
+                                driver: "APP"
+                                , table: "drivers"
+                                , id_name: "id"
+                                , rows: driver_list
+                            }
+                            , locks: {
+                                driver: "APP"
+                                , table: "locks"
+                                , id_name: "gsid"
+                                , rows: LockList.rows
+                            }
+                        }
                     }
 
                     ws.send(JSON.stringify(init_data));
@@ -539,7 +583,7 @@ export class RealtimeServer {
                         // Prüfen, ob die Datenstruktur des Nutzers überhaupt existiert
                         if (!ws.data || !ws.data.userId) {
                             /** @type {ClientServerMessage} */
-                            const errmsg = this.getErrorMessage("No Login.", msg.requestId);
+                            const errmsg = this.getErrorMessage("No Login.", msg.request_id);
 
                             ws.send(JSON.stringify(errmsg));
                             ws.close(4001, "Nicht authentifiziert");
@@ -549,7 +593,7 @@ export class RealtimeServer {
                         // Prüfen, ob die Session-Zeit (exp) abgelaufen ist
                         if (Date.now() > ws.data.exp) {
                             /** @type {ClientServerMessage} */
-                            const errmsg = this.getErrorMessage("Session Timeout.", msg.requestId);
+                            const errmsg = this.getErrorMessage("Session Timeout.", msg.request_id);
 
                             ws.send(JSON.stringify(errmsg));
                             ws.close(4001, "Session abgelaufen");
@@ -568,14 +612,14 @@ export class RealtimeServer {
                         const currentConfig = await loadOrInitializeConfig();
 
                         // Eindeutigen Sperrschlüssel generieren, falls Treiber, Tabelle und ID vorliegen
-                        const lockKey = (msg.driverId && msg.tableName && msg.recordId)
-                            ? `${msg.driverId}_${msg.tableName}_${msg.recordId}`
-                            : "";
+                        // const lockKey = (msg.driverId && msg.tableName && msg.recordId)
+                        //     ? `${msg.driverId}_${msg.tableName}_${msg.recordId}`
+                        //     : "";
 
-                        const { type, requestId, driverId, tableName, recordId, idFields, quest, targetType, payload } = msg;
+                        const { type, request_id, quest_objects, table_objects } = msg;
 
                         /** @type {ClientServerMessage} */
-                        const answer = { type: "ERROR", requestId, driverId, tableName, recordId, targetType };
+                        const answer = { type: "ERROR", request_id };
 
                         switch (msg.type) {
 
@@ -583,94 +627,43 @@ export class RealtimeServer {
                             //   DATENABFRAGE
                             // =================================================================
                             case "GET_DATA": {
-                                // Fall A: Der Client möchte das Ersteinrichtungs-Formular aufrufen
-                                if (targetType === "CONFIG") {
-                                    // Wir liefern die Tabellenstruktur, um Treiber-Daten einzugeben
-                                    answer.type = "DATA";
-                                    answer.targetType = "CONFIG";
-                                    answer.payload = currentConfig;
-                                    //const answer = { type: "DATA", targetType: "FORM", rows: wizardForm };
-
-                                    ws.send(JSON.stringify(answer));
-                                    break;
-                                }
-
-                                // // Fall B: Ein Treiber wurde gewählt -> Frage dessen Tabellenliste oder Menütabelle ab
-                                // if (targetType === "DRIVER_MAIN") {
-                                //     const driver = this.activeDrivers.get(driverId || "");
-                                //     if (!driver) {
-                                //         ws.send(JSON.stringify(this.getErrorMessage(`No Driver with ID '${driverId}' found.`)));
-                                //         break;
-                                //     }
-
-                                //     // Der Treiber liefert uns die Tabellenübersicht
-                                //     // (Entweder per Datei-Scan oder aus einer systeminternen Menütabelle)
-                                //     // Format: [ ["TableName", "Beschreibung"], ["kunden", "Kundenkartei"] ]
-                                //     const tablesList = await driver.getTables();
-
-                                //     answer.type = "DATA";
-                                //     answer.targetType = "LIST";
-                                //     answer.rows = tablesList;
-
-                                //     ws.send(JSON.stringify(answer));
-                                //     break;
-                                // }
-
-                                if (payload) {
+                                // Anfragen prüfen
+                                if (quest_objects) {
                                     // 1. Die Magie: Referenzen im JavaScript auflösen
-                                    /** @type {Object<string,Array<any>>} */
-                                    const answerPayload = {};
+                                    /** @type {Object<string,TableObject>} */
+                                    const answerTables = {};
 
                                     // 2. Jede Tabelle nacheinander abfragen (Reihenfolge ist jetzt egal, da alle Daten fertig im JS liegen!)
                                     //for (const [tableName, config] of Object.entries(cleanPayload)) {
-                                    const tables = Object.keys(payload);
-                                    for (let i = 0; i < tables.length; i++) {
-                                        const tableName = tables[i];
-                                        const config = payload[tableName];
-                                        const driver = this.activeDrivers.get(config.driverId);
-                                        if (driver) {
-                                            // Treiber erhält die vollständig ausformulierte Quest mit EXISTS-Kette
-                                            answerPayload[tableName] = await driver.getRows(tableName, config.quest);
+                                    const objects = Object.keys(quest_objects);
+                                    for (let i = 0; i < objects.length; i++) {
+                                        const objectName = objects[i];
+                                        const quest_object = quest_objects[objectName];
+
+                                        // Prüfen ob di Anfrage an die APP
+                                        if (quest_object.driver == "APP") {
+                                            // todo: Wenn Treiber
+
+                                            // todo: Wenn Locks
+
+                                        } else {
+                                            const driver = this.activeDrivers.get(quest_object.driver || "");
+                                            if (driver) {
+                                                // Treiber erhält die vollständig ausformulierte Quest mit EXISTS-Kette
+                                                answerTables[objectName] = {
+                                                    driver: quest_object.driver
+                                                    , rows: await driver.getRows(quest_object)
+                                                };
+                                            }
                                         }
                                     }
 
                                     answer.type = "DATA";
-                                    answer.targetType = "LIST";
-                                    answer.payload = answerPayload; // Schickt { customers: [...], customers_interests: [...], interests: [...] }
+                                    answer.table_objects = answerTables; // Schickt { customers: [...], customers_interests: [...], interests: [...] }
                                     ws.send(JSON.stringify(answer));
                                     break;
                                 }
 
-                                // Fall C: Eine Tabelle wurde gewählt -> Hole Datensätze oder Datensatz
-                                if (driverId && tableName) {
-                                    const driver = this.activeDrivers.get(driverId);
-
-                                    if (!driver) {
-                                        ws.send(JSON.stringify(this.getErrorMessage(`No Driver with ID '${driverId}' found.`, requestId)));
-                                        break;
-                                    }
-
-                                    let tableRows;
-
-                                    // Wenn datensatz ID  && !recordId
-                                    if (recordId != undefined && quest) {
-                                        tableRows = await driver.getRecord(tableName, quest);
-                                    } else {
-                                        // Hole das komplette Daten-Array über den Treiber
-                                        tableRows = await driver.getRows(tableName, quest);
-                                    }
-
-                                    ///** @type {ClientServerMessage} */
-                                    //const answer = { type: "DATA", targetType: "LIST", rows: tableRows };
-                                    answer.type = "DATA";
-                                    answer.targetType = "LIST";
-                                    answer.payload = { [tableName]: tableRows };
-
-                                    // Der Server gibt das Array unverändert an den Client weiter.
-                                    // Der Client speichert es in seiner lokalen InfoTable zum Filtern und Sortieren.
-                                    ws.send(JSON.stringify(answer));
-                                    break;
-                                }
                                 break;
                             }
 
@@ -678,66 +671,158 @@ export class RealtimeServer {
                             //   CONCURRENCY LOGIC (Sperren & Freigeben)
                             // =================================================================
                             case "REQUEST_LOCK": {
-                                if (!lockKey || !driverId || !tableName || !recordId) {
-                                    ws.send(JSON.stringify(this.getErrorMessage("Wrong Lock-Params.", requestId)));
-                                    break;
-                                }
+                                if (table_objects) {
+                                    /** @type {Object<string,TableObject>} */
+                                    const answer_tables = {};
 
-                                // Prüfen, ob ein anderer Operator diesen Datensatz blockiert
-                                if (this.activeLocks.has(lockKey)) {
-                                    const currentLock = this.activeLocks.get(lockKey);
-                                    if (currentLock && currentLock.username !== ws.data.username) {
-                                        // Zugriff verweigert! Client erhält Fehlermeldung und darf nicht editieren
-                                        answer.type = "LOCK_DENIED";
-                                        answer.payload = { message: `Datensatz wird bereits von '${currentLock.username}' bearbeitet (seit ${currentLock.lockTime}).` };
+                                    const object_names = Object.keys(table_objects);
+                                    for (let i = 0; i < object_names.length; i++) {
+                                        const objectName = object_names[i];
+                                        const config = table_objects[objectName];
 
-                                        ws.send(JSON.stringify(answer));
-                                        break;
-                                    }
-                                }
+                                        /** @type {ErrorObject|undefined} */
+                                        let error;
 
-                                // Jetzt holen wir den aktuellen Zustand GENAU DIESES einen Datensatzes frisch vom Treiber
-                                const driver = this.activeDrivers.get(driverId);
-                                if (driver && quest) {
-                                    // Sperre im Server-Arbeitsspeicher (In-Memory) registrieren
-                                    /** @type {LockData} */
-                                    const newLock = {
-                                        lockKey, driverId, tableName, recordId,
-                                        username: ws.data.username,
-                                        lockTime: new Date().toLocaleTimeString()
-                                    };
-                                    this.activeLocks.set(lockKey, newLock);
+                                        /** @type {string|undefined} */
+                                        let lock_id;
+
+                                        //
+                                        if (config.id_name && config.rows && config.rows.length > 0) {
+                                            // ID Positionen lesen
+                                            const id_indexes = getColIndex(config.id_name, config.rows[0]);
+
+                                            /** @type {Partial<LockData>} */
+                                            const id_quest = {
+                                                driver: config.driver
+                                                , table: config.table
+                                            }
+
+                                            /** @type {DataRows} */
+                                            const state = [StateObject_cols];
+
+                                            // Antwort Objekt ertsellen
+                                            answer_tables[objectName] = {
+                                                driver: config.driver
+                                                , table: config.table
+                                                , id_name: "lock_id"
+                                                , rows: [["lock_id", "data_id"]]
+                                                , error: []
+                                            };
+
+                                            // Alle Datenzeilen prüfen
+                                            // for 1 bis ende (1. Zeile enthält spaltennnamen)
+                                            for (let j = 1; j < config.rows.length; j++) {
+                                                const row = config.rows[j];
+                                                id_quest.id = getColValues(id_indexes, row);
+
+                                                // Prüfen ob gesperrt
+                                                // driver, Tables, ids
+                                                const lock_object = LockList.find(id_quest);
+                                                if (lock_object) {
+                                                    // Auf User Prüfen ? ID
+                                                    if (ws.data.username == lock_object.username) {
+                                                        // Ist OK
+														lock_id = lock_object.gsid;
+														answer_tables[objectName].rows.push([lock_id, id_quest.id]);
+                                                    } else {
+                                                        // bereits gesperrt
+														error = {
+															id: "403"
+															, message: `Datensatz wird bereits von '${lock_object.username}' bearbeitet (seit ${lock_object.locktime}).`
+															, row_id: id_quest.id
+														}
+                                                    }
+
+                                                    // todo: ab hier weiter
+                                                } else {
+                                                    // Neues Lock_Objekt anlegen
+                                                    lock_id = LockList.setObject({
+                                                        driver: config.driver
+                                                        , table: config.table
+                                                        , id: id_quest.id
+                                                        , username: ws.data.username
+                                                        , locktime: new Date().toISOString()
+                                                    }, true);
+
+                                                    // Antwort ertsellen
+                                                    answer_tables[objectName] = {
+                                                        driver: config.driver
+                                                        , table: config.table
+                                                        , id_name: id_quest.id
+                                                        , lock_id
+                                                    };
+                                                }
+                                            } // for alle Tabellen Objekte
+
+
+                                            }
+                                        }
+
+
+
+                                    // Antwort zurückschicken
+                                    answer.type = "DATA";
+                                    answer.table_objects = answer_tables;
+                                    ws.send(JSON.stringify(answer));
 
                                     // Informiere ALLE Clients über den neuen globalen Sperr-Zustand
                                     server.publish("app_group", JSON.stringify(this.getPublishLocksMessage()));
-
-                                    // Daten lesen
-                                    const singleRecordRows = await driver.getRecord(tableName, quest);
-
-                                    // Antwort zusammenstellen
-                                    answer.type = "DATA";
-                                    answer.targetType = "FORM";
-                                    answer.payload = { [tableName]: singleRecordRows };
-
-                                    // Dem anfragenden Client grünes Licht geben und das Daten-Array für sein Formular senden
+                                } else {
+                                    // Keine gültige Anfrage
+                                    answer.type = "ERROR";
+                                    answer.error = { id: "400", message: "Falsches Anfrage Format" };
                                     ws.send(JSON.stringify(answer));
                                 }
-
                                 break;
                             }
 
                             case "RELEASE_LOCK": {
-                                if (lockKey && this.activeLocks.has(lockKey)) {
-                                    const currentLock = this.activeLocks.get(lockKey);
-                                    // Nur der Besitzer des Locks darf es regulär wieder freigeben
-                                    if (currentLock?.username === ws.data.username) {
-                                        this.activeLocks.delete(lockKey);
+                                // Lock für Tabellen aufheben
+                                if (table_objects) {
+                                    /** @type {Object<string,TableObject>} */
+                                    const answer_tables = {};
+                                    const object_names = Object.keys(table_objects);
+                                    let is_unlock = false;
 
+                                    for (let i = 0; i < object_names.length; i++) {
+                                        const objectName = object_names[i];
+                                        const config = table_objects[objectName];
+
+                                        // Prüfen ob gesperrt
+                                        // driver, Tables, ids
+                                        const lock_object = LockList.getObject(config.lock_id || "");
+
+                                        // Afhebung muss vom selben Benutzer kommen
+                                        if (lock_object && ws.data.username == lock_object.username) {
+                                            if (ws.data.username == lock_object.username) {
+                                                // Sperre aufheben
+                                                LockList.delete(config.lock_id || "");
+
+                                                // todo: Gelöschte Datensätze aufräumen?
+
+                                                // Antwort Tabelle scheiben
+                                                answer_tables[objectName] = config;
+                                                is_unlock = true;
+                                            } else {
+                                                // Nicht erlaubt
+                                                answer_tables[objectName] = {
+                                                    driver: config.driver
+                                                    , table: config.table
+                                                    , lock_id: config.lock_id
+                                                    , error: { id: "403", message: "Sperre Aufheben nicht erlaubt" }
+                                                }
+                                            }
+                                        }
+                                    } // Alle Tabellen entsperren
+
+                                    // Antwort schicken
+                                    answer.type = "LOCK_RELEASED";
+                                    answer.table_objects = answer_tables;
+                                    ws.send(JSON.stringify(answer));
+
+                                    if (is_unlock) {
                                         // Informiere ALLE Clients über den neuen globalen Sperr-Zustand
                                         server.publish("app_group", JSON.stringify(this.getPublishLocksMessage()));
-
-                                        // Benutzer Informieren das die Sperre aufgehoben ist
-                                        ws.send(JSON.stringify({ type: "LOCK_RELEASED_CONFIRMED", requestId }));
                                     }
                                 }
                                 break;
@@ -747,6 +832,46 @@ export class RealtimeServer {
                             //   DATEN MODIFIKATION & SPEICHERUNG (Delta-Handling)
                             // =================================================================
                             case "SAVE_DATA": {
+                                if (table_objects) {
+                                    /** @type {Object<string,TableObject>} */
+                                    const answer_tables = {};
+                                    const object_names = Object.keys(table_objects);
+
+                                    /** @type {Array<string>} */
+                                    const drivers = [];
+
+
+                                    // Alle Treiber ermitteln
+                                    for (let i = 0; i < object_names.length; i++) {
+                                        const obj_name = object_names[i];
+
+                                        // Tabelle Sperren Prüfen ?
+                                        const table_object = table_objects[obj_name];
+
+
+                                        // Treiber lesen
+                                        const driverid = table_objects[object_names[i]].driver;
+                                        if (driverid && drivers.indexOf(driverid) < 0) {
+                                            drivers.push(driverid);
+                                        }
+                                    }
+
+                                    // für jeden Treiber alle Tabellen zum Speichern schicken
+                                    for (let i = 0; i < drivers.length; i++) {
+                                        const driver = this.activeDrivers.get(drivers[i]);
+                                        if (driver) {
+                                            const is_save = await driver.saveRows(table_objects, drivers[i]);
+
+                                            // todo: ab hier weiter OK oder nicht OK
+                                            if (is_save) {
+                                                // gespeicherte Tabellen als OK Markieren und freigeben
+
+                                            }
+                                        }
+                                    }
+                                }
+
+
                                 // Sonderfall: Speichern der globalen Optionen (Zustand: NULL überwinden)
                                 // if (msg.tableName === "save_driver_wizard" && rows) {
                                 //     const headers = rows[0];
