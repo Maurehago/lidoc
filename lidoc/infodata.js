@@ -66,18 +66,19 @@
  * @typedef {Object} ErrorObject
  * @property {string} id - Nummer/ID des Fehlers
  * @property {string} message - FehlerText
+ * @property {string|Array<string>} [row_id] - Optional ID des Datensatzes mit Fehler
  */
-export const ErrorObject_cols = ["id", "message"];
+export const ErrorObject_cols = ["id", "message", "row_id"];
 
 /**
  * @typedef {Object} StateObject
- * @property {string} GSID - ID Der Zeile
+ * @property {string} gsid - ID Der Zeile
  * @property {string} state - Status-/Fehler- Code für diese Zeile
  * @property {string} [message] - Optionale Nachricht für diese Zeile
  * @property {string|Array<string>} [id] - Optionale ID für die Erkennung des Datensatzes
  */
-export const StateObject_cols = ["GSID", "state", "message", "id"];
-export const StateObject_unique = "GSID";
+export const StateObject_cols = ["gsid", "state", "message", "id"];
+export const StateObject_unique = "gsid";
 
 /**
  * @typedef {Array<StateObject>} States
@@ -96,7 +97,7 @@ export const StateObject_unique = "GSID";
  * @property {string} table - Der Tabellenname inklusive optionalem Alias. oder bei Datei/Ordner basierten Treibern der Name der Datei. "customers c"
  * @property {Array<string>} [cols] - Ausgewählte Spalten, SQL-Funktionen oder mathematische Ausdrücke.	["c.id", "SUM(ci.score) AS total"]
  * @property {Array<QuestJoin>} [joins] - Liste flacher Relationen. Jedes Objekt enthält table und ein on-Vergleichsobjekt. Bei "on" Präfix "$." bei Werten für Tabellennamen, sonst ist es ein Wert. [ { "table": "logs l", "on": {"l.user_id": "$.c.id"} } ]
- * @property {string} [record_id] - Eindeutige ID des Datensatzes. Kann auch für Datensatzsperren verendet werden. "GSID544"
+ * @property {string} [record_id] - Eindeutige ID des Datensatzes. Kann auch für Datensatzsperren verendet werden. "gsid544"
  * @property {Object|Array<any>} [quest] - Die Filterbedingungen (WHERE-Klausel). Unterbaut auch _exists und _not_exists. { "c.city": "Wien" }
  * @property {Object<string,any>} [subs] -  Definiert Subselects. Der Key wird zum SQL-Alias, das Ergebnis wird automatisch an cols angehängt. { "cnt": {"table": "logs", "cols": ["COUNT(*)"]} }
  * @property {Array<string>} [group] - Gruppierungsspalten für Aggregationen. ["c.id", "c.name"]
@@ -114,7 +115,7 @@ export const StateObject_unique = "GSID";
  * @property {Array<Array<any>>} [rows] - Datenzeilen bei Tabellen Abfragen. 1. Zeile enthält Feldnamen
  * @property {string|Array<string>} [lock_id] - Datensatz sperre. Muss angegeben werden beim Speichern. Bei mehreren Datensätzen muss die Reihenfolge zusammenpassen.
  * @property {DataRows} [state] - Status für einen oder mehrere Datensätze
- * @property {ErrorObject} [error] - Bei Fehler das Fehler Objekt
+ * @property {ErrorObject|Array<ErrorObject>} [error] - Bei Fehler das Fehler Objekt
 */
 
 
@@ -134,7 +135,7 @@ export const StateObject_unique = "GSID";
  * @property {MessageType} type - Aktionstyp
  * @property {string} [request_id] - Eindeutige ID der Nachricht wird an den Server geschickt, und dieser sendet diese wieder zurück damit der Client diese zuordnen kann????
  * @property {string} [message] - Meldung, zum Beispiel bei Fehler
- * @property {ErrorObject} [error] - Fehler Objekt bei Fehler
+ * @property {ErrorObject|Array<ErrorObject>} [error] - Fehler Objekt bei Fehler
  * @property {Object<string,QuestObject>} [quest_objects] - Datenanfrage
  * @property {Object<string,TableObject>} [table_objects] - Freitext-Feld für Payloads (z.B. DatenTabellen Array<Array<any>>, Config-JSON oder Schema-JSON)
  * @property {TargetType} [targetType] - Für Navigation: Welcher UI-Typ wird erwartet ("MENU" | "TABLE" | "FORM" | "DETAIL" | "WIZARD")
@@ -144,7 +145,7 @@ export const StateObject_unique = "GSID";
  * Repräsentiert eine aktive Bearbeitungssperre eines Datensatzes (Concurrency Management).
  * Existiert rein In-Memory auf dem Server.
  * @typedef {Object} LockData
- * @property {string} GSID - Eindeutige ID der Sperrung
+ * @property {string} gsid - Eindeutige ID der Sperrung
  * @property {string} driver - ID des betroffenen Treibers
  * @property {string} table - Name der editierten Tabelle
  * @property {string|Array<string>} id - Eindeutige ID des Datensatzes (Wert der ID-Spalte)

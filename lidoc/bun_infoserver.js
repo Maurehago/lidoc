@@ -97,10 +97,10 @@ function getColIndex(colNames, cols) {
 }
 
 /**
- * Liefert die Indexes für Spaltennamen zurück
- * @param {number|Array<number>} colIndex - SpaltenNamen nach denen gesucht wird
+ * Liefert die Werte von angegeben SpaltenIndexes zurück
+ * @param {number|Array<number>} colIndex - SpaltenIndex nach denen gesucht wird
  * @param {Array<any>} cols - Spalten in denen gesucht wird
- * @returns {any|Array<any>} IndexListe der SpaltenNamen
+ * @returns {any|Array<any>} Werte der angeforderten Spalten
  */
 function getColValues(colIndex, cols) {
     /** @type {Array<any>} */
@@ -566,7 +566,7 @@ export class RealtimeServer {
                             , locks: {
                                 driver: "APP"
                                 , table: "locks"
-                                , id_name: "GSID"
+                                , id_name: "gsid"
                                 , rows: LockList.rows
                             }
                         }
@@ -700,6 +700,15 @@ export class RealtimeServer {
                                             /** @type {DataRows} */
                                             const state = [StateObject_cols];
 
+                                            // Antwort Objekt ertsellen
+                                            answer_tables[objectName] = {
+                                                driver: config.driver
+                                                , table: config.table
+                                                , id_name: "lock_id"
+                                                , rows: [["lock_id", "data_id"]]
+                                                , error: []
+                                            };
+
                                             // Alle Datenzeilen prüfen
                                             // for 1 bis ende (1. Zeile enthält spaltennnamen)
                                             for (let j = 1; j < config.rows.length; j++) {
@@ -713,21 +722,18 @@ export class RealtimeServer {
                                                     // Auf User Prüfen ? ID
                                                     if (ws.data.username == lock_object.username) {
                                                         // Ist OK
-                                                        lock_id = lock_object.GSID;
+														lock_id = lock_object.gsid;
+														answer_tables[objectName].rows.push([lock_id, id_quest.id]);
                                                     } else {
                                                         // bereits gesperrt
-                                                        error = { id: "403", message: `Datensatz wird bereits von '${lock_object.username}' bearbeitet (seit ${lock_object.locktime}).` }
+														error = {
+															id: "403"
+															, message: `Datensatz wird bereits von '${lock_object.username}' bearbeitet (seit ${lock_object.locktime}).`
+															, row_id: id_quest.id
+														}
                                                     }
 
                                                     // todo: ab hier weiter
-                                                    // Antwort ertsellen
-                                                    answer_tables[objectName] = {
-                                                        driver: config.driver
-                                                        , table: config.table
-                                                        , id_name: config.id_name
-                                                        , lock_id
-                                                        , error
-                                                    };
                                                 } else {
                                                     // Neues Lock_Objekt anlegen
                                                     lock_id = LockList.setObject({
@@ -742,7 +748,7 @@ export class RealtimeServer {
                                                     answer_tables[objectName] = {
                                                         driver: config.driver
                                                         , table: config.table
-                                                        , id: id_quest.id
+                                                        , id_name: id_quest.id
                                                         , lock_id
                                                     };
                                                 }
