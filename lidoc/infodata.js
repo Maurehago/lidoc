@@ -519,7 +519,7 @@ export class DataTable {
 
     /**
      * Liefert eine Liste mit Datensatzobjekten zurück
-     * @param {string|Array<number>|undefined} index - Index-Name oder Liste mit ID oder Datensatz position
+     * @param {string|Array<number>|undefined} [index] - Index-Name oder Liste mit ID oder Datensatz position
      * @returns {Array<T>} Liste mit Datensatz-Objekten
      */
     getObjectList(index) {
