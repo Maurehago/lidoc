@@ -358,12 +358,12 @@ export class DataTable {
         /** @type {Array<number>} */
         const colIndexList = [];
         if (Array.isArray(colNames)) {
-            for (let i = 0; i < colNames.length; i++) {
-                colIndexList.push(this.columnIndex[colNames[i]] || -1);
-            }
-            return colIndexList;
+          for (let i = 0; i < colNames.length; i++) {
+              colIndexList.push(this.columnIndex[colNames[i]] ?? -1);
+          }
+          return colIndexList;
         } else {
-            return [this.columnIndex[colNames] || -1];
+            return [this.columnIndex[colNames] ?? -1];
         }
     }
 
@@ -519,16 +519,14 @@ export class DataTable {
 
     /**
      * Liefert eine Liste mit Datensatzobjekten zurück
-     * @param {string|Array<string|number>|undefined} index - Index-Name oder Liste mit ID oder Datensatz position
+     * @param {string|Array<number>|undefined} index - Index-Name oder Liste mit ID oder Datensatz position
      * @returns {Array<T>} Liste mit Datensatz-Objekten
      */
     getObjectList(index) {
         /** @type {Array<T>} */
         let objList = [];
 
-        if (!index || typeof index == "string") {
-            index = this.getIndexList(index);
-        }
+        index = this.getIndexList(index);
 
         // Wenn Array
         if (Array.isArray(index)) {
@@ -919,7 +917,7 @@ export class DataTable {
 
                 // prüfen auf Sortier Richtung
                 const fieldData = col.split(" ");
-                sCols[i] = this.columnIndex[fieldData[0]] || -1; // Spalten-ID für spätere Verwendung merken
+                sCols[i] = this.columnIndex[fieldData[0]] ?? -1; // Spalten-ID für spätere Verwendung merken
                 sDirection[i] = "ASC";
                 if (fieldData[1]?.trim().toUpperCase() == "DESC") {
                     direction = -1;
