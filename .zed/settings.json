@@ -1,0 +1,9 @@
+{
+    "tab_size": 4,
+    "hard_tabs": false,
+    "languages": {
+        "HTML": {
+            "preferred_line_length": 200,
+        },
+    },
+}

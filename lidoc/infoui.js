@@ -29,7 +29,6 @@ import { Schema, InfoSchema } from "./infoschema.js";
 // - list schema filter: {type: "object"}
 // - list schema filter: {type: "string|number|boolean"}
 
-
 // "row-select", {
 //     bubbles: true,
 //     detail: { tableId: this.id, recordId: activeRow?.getAttribute("data-record-id") }
@@ -39,7 +38,6 @@ import { Schema, InfoSchema } from "./infoschema.js";
 //     bubbles: true,
 //     detail: { tableId: this.id, recordId: activeRow?.getAttribute("data-record-id") }
 // }
-
 
 // CustomEvent:
 // "form-action", {
@@ -63,7 +61,6 @@ import { Schema, InfoSchema } from "./infoschema.js";
 //         dataTable: incomingTable
 //     }
 // }
-
 
 // --------- CSS ---------------
 // /* Der umschließende Spalten-Container, wenn er den Fokus hat */
@@ -89,7 +86,6 @@ import { Schema, InfoSchema } from "./infoschema.js";
 //     outline-offset: -2px;
 // }
 
-
 // -------------- DetailAnsicht Socket Kommunikation -----------------------
 // {
 //   "type": "DATA",
@@ -102,15 +98,15 @@ import { Schema, InfoSchema } from "./infoschema.js";
 //   }
 // }
 
-
-
-
 // ==================================
 //   Typen
 // -------------
 
-/** @typedef {import('./infodata.js').DataRows} DataRows */
-/** @typedef {import('./infodata.js').ClientServerMessage} ClientServerMessage */
+/**
+ * DatenTypen vom infodata
+ * @import {ApplicationConfig, MessageType, ClientServerMessage, Token, LockData, TableObject, QuestObject, ErrorObject, StateObject, DataRows} from "./infodata.js"
+ */
+
 
 /**
  * Tabellen einstellungen
@@ -119,15 +115,29 @@ import { Schema, InfoSchema } from "./infoschema.js";
  * @property {string} display_name - Anzeige Text
  * @property {number} position - Spalten Position
  * @property {string} [format] - Name der Value Formatierungs-Funktion
-*/
-export const InfoUITableCol_cols = ["column_name", "display_name", "position", "format"];
+ */
+export const InfoUITableCol_cols = [
+    "column_name",
+    "display_name",
+    "position",
+    "format",
+];
 export const InfoUITableCol_unique = "column_name";
 
 /**
  * Input Typen
  * @typedef {"input_text"|"input_number"|"input_range"|"input_date"|"checkbox"|"select"|"button"|"textarea"} InfoUIInputType
  */
-export const InfoUIInputType_values = ["input_text", "input_number", "input_range", "input_date", "checkbox", "select", "button", "textarea"];
+export const InfoUIInputType_values = [
+    "input_text",
+    "input_number",
+    "input_range",
+    "input_date",
+    "checkbox",
+    "select",
+    "button",
+    "textarea",
+];
 
 /**
  * Formular einstellungen
@@ -139,9 +149,14 @@ export const InfoUIInputType_values = ["input_text", "input_number", "input_rang
  * property {string|undefined} action_module - Modul Name welches die Funktionalität bereit stellt
  * @property {string|undefined} action_function - Name der Funktion im Modul
  */
-export const InfoUIFormField_cols = ["field_name", "label", "position", "ui_element", "action_function"];
+export const InfoUIFormField_cols = [
+    "field_name",
+    "label",
+    "position",
+    "ui_element",
+    "action_function",
+];
 export const InfoUIFormField_unique = "field_name";
-
 
 /**
  * Detail Einstellungen
@@ -151,14 +166,15 @@ export const InfoUIFormField_unique = "field_name";
  * @property {number} position - Position des Feldes
  * @property {string} [format] - Name der Value Formatierungs-Funktion
  */
-export const InfoUIDetailField_cols = ["field_name", "label", "position", "format"];
+export const InfoUIDetailField_cols = [
+    "field_name",
+    "label",
+    "position",
+    "format",
+];
 export const InfoUIDetailField_unique = "field_name";
 
-
-
-
 /** @typedef {"on-error"|"on-init"|"on-lock-update"|"on-data"|"on-lock-denied"|"on-lock-released"|"on-save"|"on-data-changed"|"on-delete"} WebSocketEvents */
-
 
 // ============================================
 //   Komponente
@@ -218,35 +234,37 @@ export class InfoUIComponent {
     };
      */
     getFormat(formatName, value) {
-        if (this.formaters[formatName] && typeof this.formaters[formatName] == "function") {
+        if (
+            this.formaters[formatName] &&
+            typeof this.formaters[formatName] == "function"
+        ) {
             return this.formaters[formatName](value);
         }
         return value;
     }
 
-
-
-
     /** Wird von Komponenten überschrieben */
-    render() { return ""; }
+    render() {
+        return "";
+    }
 
     /**
      * Wird vom Controller aufgerufen, wenn die Komponente den Fokus hat
      * @param {KeyboardEvent} e
      */
-    handleKeyDown(e) { }
+    handleKeyDown(e) {}
 
     /**
      * Wird vom Controller aufgerufen, wenn ein Klick innerhalb der Komponente erfolgt
      * @param {MouseEvent} e
      */
-    handleMouseClick(e) { } // Wird von Subklassen überschrieben
+    handleMouseClick(e) {} // Wird von Subklassen überschrieben
 
     /**
      * Wird vom Controller aufgerufen, wenn ein Klick innerhalb der Komponente erfolgt
      * @param {MouseEvent} e
      */
-    handleMouseDblClick(e) { } // Wird von Subklassen überschrieben
+    handleMouseDblClick(e) {} // Wird von Subklassen überschrieben
 
     /**
      * Aktiviert das visuelle CSS-Styling für den Fokus
@@ -258,7 +276,6 @@ export class InfoUIComponent {
         }
     }
 }
-
 
 export class InfoUITable extends InfoUIComponent {
     /**
@@ -278,6 +295,15 @@ export class InfoUITable extends InfoUIComponent {
         this.activeRowIdx = 0;
         this.activeColIdx = 0;
         this.cols = [];
+
+        /** @type {string} Optionaler Treiber-Name für Lock-Abgleich */
+        this.driver = "";
+
+        /** @type {string} Optionaler Tabellen-Name für Lock-Abgleich */
+        this.table = "";
+
+        /** @type {DataTable<any>|null} Referenz auf aktuelle Server-Locks */
+        this.locksTable = null;
     }
 
     /** @type {Array<InfoUITableCol>} */
@@ -297,7 +323,6 @@ export class InfoUITable extends InfoUIComponent {
         }
     }
 
-
     /**
      * Fügt eine neue Tabellenspalte hinzu
      * @param {string} column_name - name der Spalte
@@ -307,7 +332,12 @@ export class InfoUITable extends InfoUIComponent {
      */
     add_col(column_name, display_name, position = -1, format) {
         // neues Object
-        let obj = { column_name, display_name: display_name || column_name, position, format };
+        let obj = {
+            column_name,
+            display_name: display_name || column_name,
+            position,
+            format,
+        };
 
         // prüfen ob vorhanden
         let colIndex = this.colIndex[column_name] || -1;
@@ -330,7 +360,6 @@ export class InfoUITable extends InfoUIComponent {
         }
     }
 
-
     /**
      * Generiert eine HTML-Tabelle
      * @returns {string} generiertes HTML
@@ -345,7 +374,7 @@ export class InfoUITable extends InfoUIComponent {
 
         // wenn Keine Daten zugewiesen
         if (!this.dataTable) {
-            return html + "<p>no DataTable</p>"
+            return html + "<p>no DataTable</p>";
         }
 
         html += `<table table-stripes><thead><tr>`;
@@ -367,14 +396,16 @@ export class InfoUITable extends InfoUIComponent {
 
             // Datenzeile lesen
             const row = this.dataTable.getRow(dataRowIndex[i]);
-            if (!row) { continue; }
+            if (!row) {
+                continue;
+            }
 
             // Datensatz ID todo: Optimieren: eventuell SpaltenIndex ?????
             const recordId = this.dataTable.getID(row);
 
             html += `<tr data-record-id="${recordId}">`;
             for (let j = 0; j < columns.length; j++) {
-                const format = columns[i].format;
+                const format = columns[j].format;
                 let value = row[colIndexes[j]];
 
                 // Formatierung
@@ -384,9 +415,9 @@ export class InfoUITable extends InfoUIComponent {
 
                 // Spalte anzeigen todo: Ausrichtung/Formatierung ????
                 html += `<td>${value}</td>`;
-            };
+            }
             html += `</tr>`;
-        };
+        }
 
         html += `</tbody></table></div>`;
         return html;
@@ -407,18 +438,78 @@ export class InfoUITable extends InfoUIComponent {
 
             // Fokus-Index zurücksetzen ???
             this.activeRowIdx = 0;
+
             this.updateVisualFocus();
+            this.updateLockVisuals(this.locksTable);
         }
     }
 
+    /**
+     * Verknüpft die UI-Tabelle mit driver & table für automatische Lock-Anzeige.
+     * @param {string} driver
+     * @param {string} table
+     */
+    setTableMeta(driver, table) {
+        this.driver = driver;
+        this.table = table;
+    }
+
+    /**
+     * Aktualisiert die visuelle Lock-Markierung aller Zeilen anhand der übergebenen locksTable,
+     * ohne die Tabelle komplett neu zu rendern (Fokus & Scroll bleiben erhalten).
+     * @param {DataTable<any>|null} locksTable
+     */
+    updateLockVisuals(locksTable) {
+        this.locksTable = locksTable;
+        const tbody = this.domElement?.querySelector("tbody");
+        if (!tbody || !this.driver || !this.table) return;
+
+        // 1. Relevante Locks für diese Tabelle in einer schnellen Lookup-Map sammeln
+        /** @type {Map<string, LockData>} */
+        const lockMap = new Map();
+        if (locksTable) {
+            /** @type {LockData[]} */
+            const tableLocks = locksTable.findAll({
+                driver: this.driver,
+                table: this.table
+            });
+            for (let i = 0; i < tableLocks.length; i++) {
+                const lock = tableLocks[i];
+                const key = Array.isArray(lock.id) ? JSON.stringify(lock.id) : String(lock.id);
+                lockMap.set(key, lock);
+            }
+        }
+
+        // 2. Alle gerenderten Tabellenzeilen im DOM prüfen und markieren
+        const rows = tbody.rows;
+        for (let r = 0; r < rows.length; r++) {
+            const tr = rows[r];
+            const recId = tr.getAttribute("data-record-id") || "";
+            const lock = lockMap.get(recId);
+
+            if (lock) {
+                tr.classList.add("row-locked");
+                tr.setAttribute("data-locked-by", lock.username);
+                tr.title = `Gesperrt von ${lock.username} (seit ${lock.locktime})`;
+            } else {
+                tr.classList.remove("row-locked");
+                tr.removeAttribute("data-locked-by");
+                tr.removeAttribute("title");
+            }
+        }
+    }
 
     updateVisualFocus() {
         const tbody = this.domElement?.querySelector("tbody");
         if (!tbody) return;
 
         // Alte Markierungen entfernen
-        tbody.querySelectorAll(".active-row").forEach(el => el.classList.remove("active-row"));
-        tbody.querySelectorAll(".active-cell").forEach(el => el.classList.remove("active-cell"));
+        tbody
+            .querySelectorAll(".active-row")
+            .forEach((el) => el.classList.remove("active-row"));
+        tbody
+            .querySelectorAll(".active-cell")
+            .forEach((el) => el.classList.remove("active-cell"));
 
         // Zeilen-Fokus
         const activeRow = tbody.rows[this.activeRowIdx];
@@ -433,7 +524,6 @@ export class InfoUITable extends InfoUIComponent {
         }
     }
 
-
     /**
      * Vom Controller delegiertes Event für die interne Tabellensteuerung
      * @param {KeyboardEvent} e - Tastatur Event
@@ -446,30 +536,35 @@ export class InfoUITable extends InfoUIComponent {
 
         // Vertikale Navigation
         if (e.key === "ArrowDown" && this.activeRowIdx < maxRows - 1) {
-            this.activeRowIdx++; e.preventDefault();
+            this.activeRowIdx++;
+            e.preventDefault();
             this.updateVisualFocus();
             this.trigger("row-select");
         }
         if (e.key === "ArrowUp" && this.activeRowIdx > 0) {
-            this.activeRowIdx--; e.preventDefault();
+            this.activeRowIdx--;
+            e.preventDefault();
             this.updateVisualFocus();
             this.trigger("row-select");
         }
 
         // Horizontale Navigation (Zellen-Fokus)
         if (e.key === "ArrowRight" && this.activeColIdx < maxCols - 1) {
-            this.activeColIdx++; e.preventDefault();
+            this.activeColIdx++;
+            e.preventDefault();
             this.updateVisualFocus();
             this.trigger("cell-select");
         }
         if (e.key === "ArrowLeft" && this.activeColIdx > 0) {
-            this.activeColIdx--; e.preventDefault();
+            this.activeColIdx--;
+            e.preventDefault();
             this.updateVisualFocus();
             this.trigger("cell-select");
         }
 
         // Auswahl (Leertaste)
-        if (e.key === " ") { // "Space" im Web-API ist ein Leerzeichen-String
+        if (e.key === " ") {
+            // "Space" im Web-API ist ein Leerzeichen-String
             e.preventDefault();
             const activeRow = tbody.rows[this.activeRowIdx];
             this.trigger("row-select");
@@ -534,7 +629,6 @@ export class InfoUITable extends InfoUIComponent {
     }
 }
 
-
 export class InfoUIForm extends InfoUIComponent {
     /**
      * Eine Formular Komponente
@@ -561,7 +655,7 @@ export class InfoUIForm extends InfoUIComponent {
     formElement = null;
 
     /** @type {Array<HTMLElement>} */
-    inputElements = []
+    inputElements = [];
 
     /** @type {Array<InfoUIFormField>} */
     fields = [];
@@ -576,7 +670,8 @@ export class InfoUIForm extends InfoUIComponent {
     createIndex() {
         this.fieldIndex = {};
         for (let i = 0; i < this.fields.length; i++) {
-            this.fieldIndex[this.fields[i].field_name] = this.fields[i].position;
+            this.fieldIndex[this.fields[i].field_name] =
+                this.fields[i].position;
         }
     }
 
@@ -591,7 +686,13 @@ export class InfoUIForm extends InfoUIComponent {
      */
     add_field(field_name, label, ui_element, position = -1, action_function) {
         // neues Object
-        let obj = { field_name, label: label || field_name, ui_element, position, action_function };
+        let obj = {
+            field_name,
+            label: label || field_name,
+            ui_element,
+            position,
+            action_function,
+        };
 
         // prüfen ob vorhanden
         let fieldIndex = this.fieldIndex[field_name] || -1;
@@ -625,7 +726,12 @@ export class InfoUIForm extends InfoUIComponent {
         let uiType = field.ui_element;
 
         // Fallback-Wert-Splitting für Ranges (erwartet "wert1|wert2" oder ein Array)
-        const rangeValues = typeof value === "string" ? value.split("|") : (Array.isArray(value) ? value : ["", ""]);
+        const rangeValues =
+            typeof value === "string"
+                ? value.split("|")
+                : Array.isArray(value)
+                  ? value
+                  : ["", ""];
         const cleanVal = value !== undefined && value !== null ? value : "";
 
         switch (uiType) {
@@ -680,35 +786,47 @@ export class InfoUIForm extends InfoUIComponent {
             //     </div>`;
 
             case "checkbox":
-                const isChecked = value === true || value === "true" || value === 1 || value === "1";
+                const isChecked =
+                    value === true ||
+                    value === "true" ||
+                    value === 1 ||
+                    value === "1";
                 return `
                 <div class="form-group checkbox-group" data-focusable="true">
                     <label style="display:flex; align-items:center; gap:8px;">
-                        <input type="checkbox" name="${field.field_name}" ${isChecked ? 'checked' : ''}>
+                        <input type="checkbox" name="${field.field_name}" ${isChecked ? "checked" : ""}>
                         ${field.label}
                     </label>
                 </div>`;
 
             case "select": // Dropdown-Auswahl
-                let optionsHtml = "<option value=''>-- Bitte wählen --</option>";
+                let optionsHtml =
+                    "<option value=''>-- Bitte wählen --</option>";
                 const currentVal = cleanVal;
 
                 // 1. Priorität: Dynamisch übergebene Listen von der App
                 if (this.dynamicOptions.has(field.field_name)) {
-                    const optionsList = this.dynamicOptions.get(field.field_name) || [];
+                    const optionsList =
+                        this.dynamicOptions.get(field.field_name) || [];
                     for (let i = 0; i < optionsList?.length; i++) {
-                        const opt_key = Array.isArray(optionsList[i]) ? optionsList[i][0] : optionsList[i];
-                        const opt_value = Array.isArray(optionsList[i]) ? optionsList[i][1] : optionsList[i];
-                        optionsHtml += `<option value="${opt_value}" ${currentVal == opt_value ? 'selected' : ''}>${opt_key}</option>`;
-                    };
+                        const opt_key = Array.isArray(optionsList[i])
+                            ? optionsList[i][0]
+                            : optionsList[i];
+                        const opt_value = Array.isArray(optionsList[i])
+                            ? optionsList[i][1]
+                            : optionsList[i];
+                        optionsHtml += `<option value="${opt_value}" ${currentVal == opt_value ? "selected" : ""}>${opt_key}</option>`;
+                    }
                 }
                 // 2. Priorität: Fallback auf dein infoSchema Enum
                 else if (schema && field.field_name) {
-                    const enumObj = schema.getEnum(field.field_name) || schema.getEnum("InfoUIInputType"); // Dynamisch passend
+                    const enumObj =
+                        schema.getEnum(field.field_name) ||
+                        schema.getEnum("InfoUIInputType"); // Dynamisch passend
                     if (enumObj && enumObj.values) {
                         // Da 'values' nun ein Array ist (voriger Schritt!), können wir direkt forEach nutzen!
-                        enumObj.values.forEach(val => {
-                            optionsHtml += `<option value="${val}" ${currentVal == val ? 'selected' : ''}>${val}</option>`;
+                        enumObj.values.forEach((val) => {
+                            optionsHtml += `<option value="${val}" ${currentVal == val ? "selected" : ""}>${val}</option>`;
                         });
                     }
                 }
@@ -752,11 +870,13 @@ export class InfoUIForm extends InfoUIComponent {
         for (let i = 0; i < fields.length; i++) {
             // todo: input Formate Festlegen
             // todo: eingabe Schema prüfen ????
-            const val = this.dataObject ? this.dataObject[fields[i].field_name] : "";
+            const val = this.dataObject
+                ? this.dataObject[fields[i].field_name]
+                : "";
 
             // Input HTML zusammenbauen
             html += this.get_input_html(fields[i], val);
-        };
+        }
 
         html += `</form>`;
 
@@ -805,7 +925,8 @@ export class InfoUIForm extends InfoUIComponent {
      * @returns {Object<string,any>|null}
      */
     getValues() {
-        this.formElement = this.formElement || this.domElement?.querySelector("form");
+        this.formElement =
+            this.formElement || this.domElement?.querySelector("form");
         if (!this.formElement) return null;
 
         // Erzeugt automatisch ein Key-Value-Objekt aller Felder
@@ -814,8 +935,11 @@ export class InfoUIForm extends InfoUIComponent {
         const daten = Object.fromEntries(formData);
 
         // Typ-Konvertierung basierend auf deinen Formularfeldern
-        this.fields.forEach(field => {
-            if (field.ui_element === "input_number" && daten[field.field_name] !== "") {
+        this.fields.forEach((field) => {
+            if (
+                field.ui_element === "input_number" &&
+                daten[field.field_name] !== ""
+            ) {
                 daten[field.field_name] = Number(daten[field.field_name]);
             }
             if (field.ui_element === "checkbox") {
@@ -835,7 +959,8 @@ export class InfoUIForm extends InfoUIComponent {
     validate(schema) {
         if (!schema || !this.domElement) return false; //
 
-        this.formElement = this.formElement || this.domElement.querySelector("form");
+        this.formElement =
+            this.formElement || this.domElement.querySelector("form");
         if (!this.formElement) return false; //
 
         // Daten in Objekt lesen
@@ -847,20 +972,31 @@ export class InfoUIForm extends InfoUIComponent {
         const validationResult = schema.validateObject(this.id, aktuelleDaten); //
 
         // 3. Bestehende Fehlermeldungen im DOM aufräumen
-        this.formElement.querySelectorAll(".input-error").forEach(el => el.classList.remove("input-error")); //
-        this.formElement.querySelectorAll(".error-message").forEach(el => el.remove()); //
+        this.formElement
+            .querySelectorAll(".input-error")
+            .forEach((el) => el.classList.remove("input-error")); //
+        this.formElement
+            .querySelectorAll(".error-message")
+            .forEach((el) => el.remove()); //
 
         // 4. Fehler im UI anzeigen, falls vorhanden
-        if (!validationResult.valid && validationResult.propValids) { //
-            validationResult.propValids.forEach(propError => { //
-                if (!propError.valid) { //
-                    const input = this.formElement?.querySelector(`[name="${propError.property}"]`);
+        if (!validationResult.valid && validationResult.propValids) {
+            //
+            validationResult.propValids.forEach((propError) => {
+                //
+                if (!propError.valid) {
+                    //
+                    const input = this.formElement?.querySelector(
+                        `[name="${propError.property}"]`,
+                    );
                     if (input) {
                         input.classList.add("input-error"); //
                         const errorSpan = document.createElement("span"); //
                         errorSpan.className = "error-message"; //
-                        errorSpan.style.cssText = "color: #d0021b; font-size: 11px; display: block; margin-top: 2px;"; //
-                        errorSpan.textContent = propError.error || "Ungültiger Wert"; //
+                        errorSpan.style.cssText =
+                            "color: #d0021b; font-size: 11px; display: block; margin-top: 2px;"; //
+                        errorSpan.textContent =
+                            propError.error || "Ungültiger Wert"; //
                         input.parentNode?.appendChild(errorSpan); //
                     }
                 }
@@ -870,31 +1006,38 @@ export class InfoUIForm extends InfoUIComponent {
         return validationResult.valid; //
     }
 
-
     /**
-    * Vom Controller delegiertes Event für die interne Formularsteuerung
-    * @param {KeyboardEvent} e - Tastatur Event
-    */
+     * Vom Controller delegiertes Event für die interne Formularsteuerung
+     * @param {KeyboardEvent} e - Tastatur Event
+     */
     handleKeyDown(e) {
         const target = e.target;
-        if (!(target instanceof HTMLElement)) { return; }
+        if (!(target instanceof HTMLElement)) {
+            return;
+        }
 
         // Prüfen, ob das Event überhaupt aus einem Eingabefeld kommt
-        if (!target.matches('input, textarea, select, button')) return;
+        if (!target.matches("input, textarea, select, button")) return;
 
         /**
          * Formular-Hilfsfunktion für die Navigation
          * @param {"next"|"prev"} direction - Richtung in die gegangen wird
-        */
+         */
         const navigateTo = (direction) => {
-            this.formElement = this.formElement || target.closest('form');
+            this.formElement = this.formElement || target.closest("form");
             if (!this.formElement) return;
-            this.inputElements = this.inputElements || Array.from(this.formElement.querySelectorAll('input:not([type="hidden"]):not([disabled]), textarea, select, button'));
+            this.inputElements =
+                this.inputElements ||
+                Array.from(
+                    this.formElement.querySelectorAll(
+                        'input:not([type="hidden"]):not([disabled]), textarea, select, button',
+                    ),
+                );
             const index = this.inputElements.indexOf(target);
 
-            if (direction === 'next' && index < this.inputElements.length - 1) {
+            if (direction === "next" && index < this.inputElements.length - 1) {
                 this.inputElements[index + 1].focus();
-            } else if (direction === 'prev' && index > 0) {
+            } else if (direction === "prev" && index > 0) {
                 this.inputElements[index - 1].focus();
             }
         };
@@ -902,7 +1045,7 @@ export class InfoUIForm extends InfoUIComponent {
         // Sonderfall - Wenn TextArea
         if (target instanceof HTMLTextAreaElement) {
             // Tabulator
-            if (e.key === 'Tab' && !e.shiftKey) {
+            if (e.key === "Tab" && !e.shiftKey) {
                 e.preventDefault(); // Verhindert das Verlassen der Textarea
 
                 const start = target.selectionStart;
@@ -910,7 +1053,8 @@ export class InfoUIForm extends InfoUIComponent {
                 const val = target.value;
 
                 // Fügt an der Cursorposition ein Tab-Zeichen (oder 4 Leerzeichen) ein
-                target.value = val.substring(0, start) + "\t" + val.substring(end);
+                target.value =
+                    val.substring(0, start) + "\t" + val.substring(end);
 
                 // Setzt den Cursor direkt hinter das eingefügte Tab-Zeichen
                 target.selectionStart = target.selectionEnd = start + 1;
@@ -918,7 +1062,7 @@ export class InfoUIForm extends InfoUIComponent {
             }
 
             // Enter
-            if (e.key === 'Enter') {
+            if (e.key === "Enter") {
                 // Wenn NUR Enter gedrückt wird, erlauben wir den Zeilenumbruch.
                 // Wir verhindern, dass ein übergeordnetes Formular-Submit ausgelöst wird.
                 e.stopPropagation();
@@ -931,42 +1075,45 @@ export class InfoUIForm extends InfoUIComponent {
                 return; // Breche hier ab, damit der Zeilenumbruch normal durchgeführt wird
             }
 
-
             // Feature A: Umschalt + Pfeiltaste Unten/Oben springt SOFORT zum nächsten Feld
-            if (e.shiftKey && e.key === 'ArrowDown') {
+            if (e.shiftKey && e.key === "ArrowDown") {
                 e.preventDefault();
-                navigateTo('next');
+                navigateTo("next");
                 return;
             }
-            if (e.shiftKey && e.key === 'ArrowUp') {
+            if (e.shiftKey && e.key === "ArrowUp") {
                 e.preventDefault();
-                navigateTo('prev');
+                navigateTo("prev");
                 return;
             }
 
             // Feature B: Normale Pfeiltasten prüfen, ob Cursor ganz oben/unten steht
-            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
                 const start = target.selectionStart;
                 const val = target.value;
 
-                if (e.key === 'ArrowUp') {
+                if (e.key === "ArrowUp") {
                     // Steht der Cursor in der allerersten Zeile?
                     // Wenn vor dem Cursor kein Zeilenumbruch (\n) mehr kommt, sind wir ganz oben.
-                    const befindetSichGanzOben = !val.substring(0, start).includes('\n');
+                    const befindetSichGanzOben = !val
+                        .substring(0, start)
+                        .includes("\n");
                     if (befindetSichGanzOben) {
                         e.preventDefault();
-                        navigateTo('prev');
+                        navigateTo("prev");
                         return;
                     }
                 }
 
-                if (e.key === 'ArrowDown') {
+                if (e.key === "ArrowDown") {
                     // Steht der Cursor in der allerletzten Zeile?
                     // Wenn nach dem Cursor kein Zeilenumbruch (\n) mehr kommt, sind wir ganz unten.
-                    const befindetSichGanzUnten = !val.substring(start).includes('\n');
+                    const befindetSichGanzUnten = !val
+                        .substring(start)
+                        .includes("\n");
                     if (befindetSichGanzUnten) {
                         e.preventDefault();
-                        navigateTo('next');
+                        navigateTo("next");
                         return;
                     }
                 }
@@ -993,7 +1140,6 @@ export class InfoUIForm extends InfoUIComponent {
             return;
         }
 
-
         // // 2. STANDARD-INPUTS: Enter-Taste (Formular absenden oder Aktion ausführen)
         // if (e.key === 'Enter') {
         //     e.preventDefault(); // Verhindert das unkontrollierte Neuladen der Seite
@@ -1002,13 +1148,13 @@ export class InfoUIForm extends InfoUIComponent {
         // }
 
         // Normale Inputs
-        if (target instanceof HTMLInputElement && target.type !== 'range') {
-            if (e.key === 'ArrowDown') {
+        if (target instanceof HTMLInputElement && target.type !== "range") {
+            if (e.key === "ArrowDown") {
                 e.preventDefault();
-                navigateTo('next');
-            } else if (e.key === 'ArrowUp') {
+                navigateTo("next");
+            } else if (e.key === "ArrowUp") {
                 e.preventDefault();
-                navigateTo('prev');
+                navigateTo("prev");
             }
         }
     }
@@ -1022,7 +1168,10 @@ export class InfoUIForm extends InfoUIComponent {
         if (!(target instanceof HTMLElement)) return;
 
         // Prüfen, ob ein Button mit einer registrierten Aktion geklickt wurde
-        if (target.tagName.toLowerCase() === "button" && target.hasAttribute("data-action")) {
+        if (
+            target.tagName.toLowerCase() === "button" &&
+            target.hasAttribute("data-action")
+        ) {
             e.preventDefault();
             const actionName = target.getAttribute("data-action");
             if (actionName) {
@@ -1039,7 +1188,6 @@ export class InfoUIForm extends InfoUIComponent {
         }
     }
 }
-
 
 export class InfoUIVerticalForm extends InfoUIForm {
     /**
@@ -1066,7 +1214,7 @@ export class InfoUIVerticalForm extends InfoUIForm {
      */
     render() {
         if (!this.dataTable || !this.keyField || !this.valueField) {
-            return "<p>No DataTable or KeyField or ValueField</p>"
+            return "<p>No DataTable or KeyField or ValueField</p>";
         }
 
         let html = `<form class="ui-view-container" data-form-id="${this.id}">`;
@@ -1089,7 +1237,9 @@ export class InfoUIVerticalForm extends InfoUIForm {
 
             // Datenzeile lesen
             const row = this.dataTable.getRow(dataRowIndex[i]);
-            if (!row) { continue; }
+            if (!row) {
+                continue;
+            }
 
             // Datensatz ID todo: Optimieren: eventuell SpaltenIndex ?????
             const recordId = this.dataTable.getID(row);
@@ -1129,7 +1279,6 @@ export class InfoUIVerticalForm extends InfoUIForm {
         }
     }
 
-
     // /**
     //  * Vom Controller delegiertes Event für die interne Tabellensteuerung
     //  * @param {KeyboardEvent} e - Tastatur Event
@@ -1137,7 +1286,6 @@ export class InfoUIVerticalForm extends InfoUIForm {
     // handleKeyDown(e) {
     // }
 }
-
 
 export class InfoUIDatail extends InfoUIComponent {
     /**
@@ -1167,7 +1315,8 @@ export class InfoUIDatail extends InfoUIComponent {
     createIndex() {
         this.fieldIndex = {};
         for (let i = 0; i < this.fields.length; i++) {
-            this.fieldIndex[this.fields[i].field_name] = this.fields[i].position;
+            this.fieldIndex[this.fields[i].field_name] =
+                this.fields[i].position;
         }
     }
 
@@ -1203,13 +1352,14 @@ export class InfoUIDatail extends InfoUIComponent {
         }
     }
 
-
     /**
      * Generiert ein HTML-Formular
      * @returns {string}
      */
     render() {
-        if (!this.dataObject) { return "<p>No DataObject!</p>" }
+        if (!this.dataObject) {
+            return "<p>No DataObject!</p>";
+        }
         const fields = this.fields;
 
         let html = `<div class="ui-view-container" data-detail-id="${this.id}">`;
@@ -1226,13 +1376,12 @@ export class InfoUIDatail extends InfoUIComponent {
             }
             // Input HTML zusammenbauen
             html += `<tr><th>${fields[i].label}</th><td>${val}</td></tr>`;
-        };
+        }
 
         html += `</tbody></table></div>`;
 
         return html;
     }
-
 
     /**
      * DatenObjekt setzen
@@ -1249,7 +1398,6 @@ export class InfoUIDatail extends InfoUIComponent {
             //this.updateVisualFocus();
         }
     }
-
 
     /**
      * Vom Controller delegiertes Event für die interne Tabellensteuerung
@@ -1273,11 +1421,9 @@ export class InfoUIDatail extends InfoUIComponent {
     }
 }
 
-
 // ==========================================
 //   Spalten UI
 // --------------
-
 
 // infoui.js (Fortsetzung)
 export class UiColumn {
@@ -1316,7 +1462,8 @@ export class UiColumn {
         const colDiv = document.createElement("div");
         colDiv.className = "app-column";
         colDiv.setAttribute("data-col-index", this.colIndex.toString());
-        colDiv.style.cssText = "display: flex; flex-direction: column; width: 350px; min-width: 350px; background: white; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid #e1e4e8; height: 100%;";
+        colDiv.style.cssText =
+            "display: flex; flex-direction: column; width: 350px; min-width: 350px; background: white; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid #e1e4e8; height: 100%;";
 
         colDiv.innerHTML = `
             <div class="app-column-header" style="padding: 10px; font-weight: bold; border-bottom: 1px solid #e1e4e8; background: #fafbfc; border-radius: 6px 6px 0 0;">
@@ -1329,7 +1476,7 @@ export class UiColumn {
 
         const body = colDiv.querySelector(".app-column-body");
         if (body) {
-            this.components.forEach(comp => {
+            this.components.forEach((comp) => {
                 const compWrapper = document.createElement("div");
                 compWrapper.className = "ui-component-wrapper";
                 compWrapper.innerHTML = comp.render();
@@ -1345,7 +1492,6 @@ export class UiColumn {
 // ==========================================
 //   UI Controller
 // ----------------------
-
 
 // infoui.js (Fortsetzung)
 export class UiController {
@@ -1367,7 +1513,6 @@ export class UiController {
         return this.columns[this.activeColIdx] || null;
     }
 
-
     /**
      * Fügt eine fertig konfigurierte Spalte hinzu
      * @param {UiColumn} uiColumn - UI Spalte zur Anzeige
@@ -1377,8 +1522,12 @@ export class UiController {
         if (this.activeColumn) {
             this.columns = this.columns.slice(0, this.activeColIdx + 1);
             const clearCols = this.appContainer.querySelectorAll(".app-column");
-            clearCols.forEach(col => {
-                if (parseInt(col.getAttribute("data-col-index") || "", 10) > this.activeColIdx) col.remove();
+            clearCols.forEach((col) => {
+                if (
+                    parseInt(col.getAttribute("data-col-index") || "", 10) >
+                    this.activeColIdx
+                )
+                    col.remove();
             });
         }
 
@@ -1387,7 +1536,10 @@ export class UiController {
 
         const colHtml = uiColumn.render();
         this.appContainer.appendChild(colHtml);
-        this.appContainer.scrollTo({ left: this.appContainer.scrollWidth, behavior: "smooth" });
+        this.appContainer.scrollTo({
+            left: this.appContainer.scrollWidth,
+            behavior: "smooth",
+        });
 
         // Fokus auf die neue Spalte legen
         this.switchFocus(this.columns.length - 1, 0);
@@ -1411,10 +1563,105 @@ export class UiController {
             if (col.activeComponent) {
                 col.activeComponent.setFocused(true);
                 // Optional: Scrolle das Element in den sichtbaren Bereich der Spalte
-                col.activeComponent.domElement?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                col.activeComponent.domElement?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "nearest",
+                });
             }
         }
     }
+
+
+    /**
+     * Zeigt eine kurze Benachrichtigung (Toast) am Bildschirmrand an.
+     * @param {"info" | "warning" | "error" | "success"} level - Art der Meldung
+     * @param {string} message - Anzuzeigender Text
+     * @param {number} [durationMs=5000] - Anzeigedauer in Millisekunden
+     */
+    showNotification(level, message, durationMs = 5000) {
+        let container = document.getElementById("infoui-toast-container");
+        if (!container) {
+            container = document.createElement("div");
+            container.id = "infoui-toast-container";
+            container.style.cssText = "position:fixed; bottom:20px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:8px; max-width:380px;";
+            document.body.appendChild(container);
+        }
+
+        const colors = {
+            info: "#2563eb",
+            success: "#16a34a",
+            warning: "#d97706",
+            error: "#dc2626"
+        };
+
+        const toast = document.createElement("div");
+        toast.style.cssText = `background:${colors[level] || colors.info}; color:#fff; padding:12px 16px; border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,0.2); font-family:sans-serif; font-size:14px; line-height:1.4; cursor:pointer;`;
+        toast.textContent = message;
+        toast.onclick = () => toast.remove();
+
+        container.appendChild(toast);
+
+        if (durationMs > 0) {
+            setTimeout(() => {
+                if (toast.parentNode) toast.remove();
+            }, durationMs);
+        }
+    }
+
+
+    /**
+     * Wertet alle 'state'-Einträge aus einer Server-Antwort (table_objects) aus,
+     * zeigt Warnungen/Fehler an und gibt die betroffenen Datensätze zurück.
+     *
+     * @param {Object<string, TableObject>} [table_objects]
+     * @returns {{ hasErrors: boolean, deniedIdsByObject: Object<string, any[]> }}
+     */
+    processServerStates(table_objects) {
+        /** @type {{ hasErrors: boolean, deniedIdsByObject: Object<string, any[]> }} */
+        const summary = {
+            hasErrors: false,
+            deniedIdsByObject: {}
+        };
+
+        if (!table_objects) return summary;
+
+        const objectNames = Object.keys(table_objects);
+        for (let i = 0; i < objectNames.length; i++) {
+            const objName = objectNames[i];
+            const stateRows = table_objects[objName]?.state;
+
+            if (!stateRows || stateRows.length < 2) continue;
+
+            const headers = stateRows[0];
+            const stateIdx = headers.indexOf("state");
+            const msgIdx = headers.indexOf("message");
+            const idIdx = headers.indexOf("id");
+
+            summary.deniedIdsByObject[objName] = [];
+
+            for (let r = 1; r < stateRows.length; r++) {
+                const row = stateRows[r];
+                const stateCode = stateIdx !== -1 ? row[stateIdx] : "ERROR";
+                const message = msgIdx !== -1 ? String(row[msgIdx]) : "Unbekannter Server-Status";
+                const recordId = idIdx !== -1 ? row[idIdx] : null;
+
+                summary.hasErrors = true;
+                if (recordId !== null) {
+                    summary.deniedIdsByObject[objName].push(recordId);
+                }
+
+                // Passendes Toast-Level wählen
+                const level = (stateCode === "LOCK_DENIED" || stateCode === "LOCK_EXPIRED")
+                    ? "warning"
+                    : "error";
+
+                this.showNotification(level, message);
+            }
+        }
+
+        return summary;
+    }
+
 
     #initGlobalListeners() {
         // 1. GLOBALES KEYBOARD ROUTING (Zentraler Einstiegspunkt für Performance)
@@ -1425,14 +1672,20 @@ export class UiController {
             // --- A: STRUKTURELLE NAVIGATION ZWISCHEN SPALTEN (Alt + ArrowLeft/Right) ---
             if (e.altKey && e.key === "ArrowRight") {
                 if (this.activeColIdx < this.columns.length - 1) {
-                    this.switchFocus(this.activeColIdx + 1, this.columns[this.activeColIdx + 1].activeComponentIdx);
+                    this.switchFocus(
+                        this.activeColIdx + 1,
+                        this.columns[this.activeColIdx + 1].activeComponentIdx,
+                    );
                     e.preventDefault();
                 }
                 return;
             }
             if (e.altKey && e.key === "ArrowLeft") {
                 if (this.activeColIdx > 0) {
-                    this.switchFocus(this.activeColIdx - 1, this.columns[this.activeColIdx - 1].activeComponentIdx);
+                    this.switchFocus(
+                        this.activeColIdx - 1,
+                        this.columns[this.activeColIdx - 1].activeComponentIdx,
+                    );
                     e.preventDefault();
                 }
                 return;
@@ -1441,14 +1694,20 @@ export class UiController {
             // --- B: STRUKTURELLE NAVIGATION ZWISCHEN VERTIKALEN KOMPONENTEN (Alt + ArrowUp/Down) ---
             if (e.altKey && e.key === "ArrowDown") {
                 if (col.activeComponentIdx < col.components.length - 1) {
-                    this.switchFocus(this.activeColIdx, col.activeComponentIdx + 1);
+                    this.switchFocus(
+                        this.activeColIdx,
+                        col.activeComponentIdx + 1,
+                    );
                     e.preventDefault();
                 }
                 return;
             }
             if (e.altKey && e.key === "ArrowUp") {
                 if (col.activeComponentIdx > 0) {
-                    this.switchFocus(this.activeColIdx, col.activeComponentIdx - 1);
+                    this.switchFocus(
+                        this.activeColIdx,
+                        col.activeComponentIdx - 1,
+                    );
                     e.preventDefault();
                 }
                 return;
@@ -1461,7 +1720,6 @@ export class UiController {
             }
         });
 
-
         // Innerhalb von #initGlobalListeners() im UiController:
         this.appContainer.addEventListener("click", (e) => {
             const target = e.target;
@@ -1471,11 +1729,16 @@ export class UiController {
             const clickedCompDom = target.closest(".ui-component-wrapper");
 
             if (clickedColDom && clickedCompDom) {
-                const colIdx = parseInt(clickedColDom.getAttribute("data-col-index") || "", 10);
+                const colIdx = parseInt(
+                    clickedColDom.getAttribute("data-col-index") || "",
+                    10,
+                );
                 const colInstance = this.columns[colIdx];
 
                 if (colInstance) {
-                    const compIdx = colInstance.components.findIndex(c => c.domElement === clickedCompDom);
+                    const compIdx = colInstance.components.findIndex(
+                        (c) => c.domElement === clickedCompDom,
+                    );
                     if (compIdx !== -1) {
                         // 1. Fokus visuell umschalten (wie gehabt)
                         this.switchFocus(colIdx, compIdx);
@@ -1499,11 +1762,16 @@ export class UiController {
             const clickedCompDom = target.closest(".ui-component-wrapper");
 
             if (clickedColDom && clickedCompDom) {
-                const colIdx = parseInt(clickedColDom.getAttribute("data-col-index") || "", 10);
+                const colIdx = parseInt(
+                    clickedColDom.getAttribute("data-col-index") || "",
+                    10,
+                );
                 const colInstance = this.columns[colIdx];
 
                 if (colInstance) {
-                    const compIdx = colInstance.components.findIndex(c => c.domElement === clickedCompDom);
+                    const compIdx = colInstance.components.findIndex(
+                        (c) => c.domElement === clickedCompDom,
+                    );
                     if (compIdx !== -1) {
                         // 1. Fokus visuell umschalten (wie gehabt)
                         this.switchFocus(colIdx, compIdx);
@@ -1517,11 +1785,8 @@ export class UiController {
                 }
             }
         });
-
     }
 }
-
-
 
 // HTML-Template: Ein einziger flexibler Container für unendlich anbaubare Spalten nach rechts
 const base_html = `
@@ -1569,9 +1834,6 @@ const app_html = `
 //     </div>
 //   </f-item>
 
-
-
-
 // RealtimeSync.js - Wiederverwendbares Client-Modul
 export class RealtimeSync {
     /**
@@ -1586,21 +1848,29 @@ export class RealtimeSync {
         /** @type {DataTable<any>|null} - Layout Definitionen vom Server */
         this.uiLayoutTable = null;
 
+        /** @type {DataTable<any>|null} - Aktive Sperren vom Server (synchronisiert über INITIAL_STATE & LOCK_UPDATED) */
+        this.locksTable = null;
+
+        /** @type {DataTable<any>|null} - Verfügbare Treiber vom Server */
+        this.driversTable = null;
+
         // Lokaler Event-Speicher für Netzwerk-Events
         /** @type {Object<string,Array<function>>} */
         this.listeners = {};
 
-        /** Datenabfragen Promices merken */
+        /** Datenabfragen Promises merken (Key = request_id) */
         this.pendingRequests = new Map();
-    }
 
-    /** Gesperrte Datensätze */
-    lockedData = new Map();
+        /** Eigene aktive Sperren dieses Clients (Key = "driver::table::id") */
+        /** @type {Map<string, { lock_id: string, driver: string, table: string }>} */
+        this.myActiveLocks = new Map();
+
+    }
 
     /**
      * Registriert eine CallbackFunktion für ein Event
      * @param {WebSocketEvents} actionName - Name des Events
-     * @param {function} callback - CallBack Funktion die bei diesem Event aufgerufen wird
+     * @param {function} callback - CallBack Funktion die für dieses Event ausgeführt wird
      */
     on(actionName, callback) {
         if (!this.listeners[actionName]) this.listeners[actionName] = [];
@@ -1616,19 +1886,17 @@ export class RealtimeSync {
         if (this.listeners[actionName]) {
             for (let i = 0; i < this.listeners[actionName].length; i++) {
                 if (typeof this.listeners[actionName][i] === "function") {
-                    // Wichtig: Wir übergeben die Daten und optional 'this' als target
-                    //this.listeners[actionName][i]({ ...eventData, target: this });
                     this.listeners[actionName][i](eventData);
                 }
             }
         }
     }
 
+
     /**
      * Stellt eine Verbindung mit dem Server her
      */
     connect() {
-        //this.currentUserId = currentUserId;
         this.ws = new WebSocket(`${this.serverUrl}`);
 
         this.ws.onmessage = (event) => {
@@ -1636,136 +1904,76 @@ export class RealtimeSync {
             const data = JSON.parse(event.data);
             console.log("vom Server: ", data);
 
-            // Prüfen, ob diese Nachricht zu einer aktiven Anfrage gehört
+            // 1. Prüfen, ob diese Nachricht zu einer aktiven Anfrage (Promise) gehört
             if (data.request_id && this.pendingRequests.has(data.request_id)) {
                 const deferred = this.pendingRequests.get(data.request_id);
-                this.pendingRequests.delete(data.request_id); // Anfrage erledigt, löschen
+                this.pendingRequests.delete(data.request_id);
 
-                // Promise auflösen und die Daten direkt zurückgeben!
-                deferred.resolve(data);
+                if (data.type === "ERROR") {
+                    const errMsg = Array.isArray(data.error)
+                        ? data.error[0]?.message
+                        : data.error?.message;
+
+                    deferred.reject(
+                        new Error(
+                            data.message ||
+                            errMsg ||
+                            "Serverfehler",
+                        ),
+                    );
+                } else {
+                    deferred.resolve(data);
+                }
                 return;
             }
 
-
+            // 2. Push-Nachrichten vom Server verarbeiten
             switch (data.type) {
                 case "ERROR":
-                    // TODO: Fehler anzeigen
-                    console.error(data.payload);
+                    console.error("Server-Fehler:", data.message || data.error);
                     this.trigger("on-error", data);
                     break;
 
                 case "INITIAL_STATE":
-                    if (data.payload) {
-                        // this.uiController.infoTableUI = new DataTable("TableUI", data.payload.infoTables, InfoTableUI_unique);
-                        // this.uiController.infoFormUI = new DataTable("FormUI", data.payload.infoForms, InfoFormUI_unique);
+                    if (data.table_objects?.drivers?.rows) {
+                        this.driversTable = new DataTable(
+                            "drivers",
+                            data.table_objects.drivers.rows,
+                            "id",
+                        );
                     }
-
-                    // Melde der App, dass der Initialzustand (z.B. Hauptmenü-Daten) da ist
+                    if (data.table_objects?.locks?.rows) {
+                        this.locksTable = new DataTable(
+                            "locks",
+                            data.table_objects.locks.rows,
+                            "gsid",
+                        );
+                    }
                     this.trigger("on-init", data);
-                    // window.dispatchEvent(new CustomEvent("sync-initial-state", {
-                    //     detail: { rows: data.rows, idColName: data.idColName }
-                    // }));
-
-                    // if (data.rows) {
-                    //     // Das Hauptmenü kommt vom Server. Da es im DataTable-Format vorliegt,
-                    //     // behandeln wir es wie eine Tabelle, die gerendert wird.
-                    //     const menuTable = new DataTable("System_Menu", data.rows, data.idColName);
-
-                    //     // Wir nutzen den Generator (für Menüs oder Listen)
-                    //     // HINWEIS: Hier greifen wir auf das global geladene UI-Schema zu
-                    //     const html = UiGenerator.generateMenu("System_Menue", this.uiController.infoTableUI, menuTable);
-                    //     this.uiController.renderOrUpdateColumn("System_Menue", "MENU", menuTable, html);
-
-                    //     // // Spalte im UI anhängen (Hier nutzen wir Ihr AppCore-Prinzip)
-                    //     // const targetElement = AppCore.appendColumnHTML("Hauptmenü", html);
-
-                    //     // // Controller scannt das Menü für Pfeiltasten & Buttons
-                    //     // if (this.uiController) {
-                    //     //     this.uiController.parseContainer(targetElement);
-                    //     //     this.uiController.focusContainer(targetElement);
-                    //     // }
-                    // }
                     break;
 
                 case "LOCK_UPDATED":
-                    // Optional: Sperr-Status im UI visualisieren (z.B. Zeile rot färben)
+                    if (data.table_objects?.locks?.rows) {
+                        this.locksTable = new DataTable(
+                            "locks",
+                            data.table_objects.locks.rows,
+                            "gsid",
+                        );
+                    }
                     this.trigger("on-lock-update", data);
                     break;
 
                 case "DATA":
-                    //if (!data.rows) return;
-
-                    // Verwandle die Array-of-Arrays Zeilen in ein echtes DataTable-Objekt
-                    //const incomingTable = new DataTable(data.tableName || "", data.rows, data.idColName);
-
                     this.trigger("on-data", data);
-
-                    // // CUSTOM EVENT
-                    // window.dispatchEvent(new CustomEvent("sync-data-received", {
-                    //     detail: {
-                    //         tableName: data.tableName,
-                    //         targetType: data.targetType, // "LIST", "FORM", "DETAIL"
-                    //         recordId: data.recordId,
-                    //         dataTable: incomingTable
-                    //     }
-                    // }));
-
-
-                    // // Je nach data.targetType die Antwort-Daten verarbeiten
-                    // switch (data.targetType) {
-                    //     case "LIST":
-                    //         // Generiert die HTML-Tabelle anhand der UI-Konfigurations-Tabelle
-                    //         generatedHtml = UiGenerator.generateTable(data.tableName || "", this.uiLayoutTable, incomingTable) || "";
-                    //         break;
-
-                    //     case "FORM":
-                    //         // Konvertiert die erste Zeile der Daten in ein flaches Objekt für das Formular
-                    //         const currentRecordObj = incomingTable.getObject(1); // Holt die Zeile 1 als Key-Value-Paar
-                    //         generatedHtml = UiGenerator.generateForm(data.tableName || "", this.uiLayoutTable, currentRecordObj);
-                    //         break;
-
-                    //     case "DETAIL":
-                    //         // Analog für Detailansichten
-                    //         generatedHtml = UiGenerator.generateDetail(data.tableName || "", this.uiLayoutTable, incomingTable);
-                    //         break;
-                    // }
-
-                    // // Das generierte HTML in eine neue Spalte rendern und dem Controller übergeben
-                    // if (generatedHtml && this.uiController) {
-                    //     // Delegiert an den Controller
-                    //     this.uiController.renderOrUpdateColumn(data.tableName, data.targetType, incomingTable, generatedHtml);
-                    //     // const targetElement = AppCore.appendColumnHTML(data.tableName, generatedHtml);
-                    //     // AppCore.renderOrUpdateColumn(data.tableName, data.targetType, incomingTable, generatedHtml);
-
-                    //     // // Der magische Schritt: Der Controller übernimmt Tastatur & Button-Module
-                    //     // this.uiController.parseContainer(targetElement);
-                    //     // this.uiController.focusContainer(targetElement);
-                    // }
-                    break;
-
-                case "LOCK_DENIED":
-                    this.trigger("on-lock-denied", data);
-                    alert("Datensatz wird gerade von einem anderen Benutzer bearbeitet!");
-                    break;
-
-                case "LOCK_RELEASED_CONFIRMED":
-                    this.trigger("on-lock-released", data);
-                    break;
-
-                case "SAVE_SUCCESS":
-                    console.log("Erfolgreich gespeichert!");
-                    this.trigger("on-save", data);
-                    // Optional: Dem Controller sagen, er soll den Fokus zurück auf die Tabelle legen
                     break;
 
                 case "DATA_MUTATED":
-                    // Ein anderer Nutzer hat Daten geändert.
-                    // Hier prüfen, ob die geänderte Tabelle gerade offen ist,
-                    // und ob im Hintergrund neu anfordern oder updaten.
+                    // Ein Benutzer (oder wir selbst) hat Daten gespeichert -> UI kann betroffene Tabellen aktualisieren
                     this.trigger("on-data-changed", data);
                     break;
 
-                case "DELETE_SUCCESS":
+                case "DATA_DELETED":
+                    // Ein Benutzer (oder wir selbst) hat Daten gelöscht
                     this.trigger("on-delete", data);
                     break;
 
@@ -1774,39 +1982,32 @@ export class RealtimeSync {
             }
         };
 
-        // =================================================================
-        // HIER REAGIEREN WIR AUF DEN LOGOUT / VERBINDUNGSABBRUCH
-        // =================================================================
         this.ws.onclose = (event) => {
-            console.log(`Verbindung geschlossen. Code: ${event.code}, Grund: ${event.reason}`);
+            console.log(
+                `Verbindung geschlossen. Code: ${event.code}, Grund: ${event.reason}`,
+            );
 
-            // Code 4001 = Gezielter Kick durch den Server wegen Session-Timeout
             if (event.code === 4001) {
                 console.warn("Session abgelaufen! Zeige Login-Maske.");
-
-                // Wenn ein Hash existiert (z.B. "#api.schema=xxx"), sichern wir ihn im Speicher
-                // todo: Aktuelles merken
                 if (window.location.hash) {
-                    // für Redirekt nach dem Login (dort weitermachen bevor die Session abgelaufen ist)
-                    sessionStorage.setItem("spa_redirect_hash", window.location.hash);
+                    sessionStorage.setItem(
+                        "spa_redirect_hash",
+                        window.location.hash,
+                    );
                 }
-
-                // Seite neu laden. Da das Cookie ein Session-Cookie ist
-                // und der Server das Token gelöscht hat, landet der User automatisch auf der Login-Seite.
                 window.location.reload();
                 return;
             }
 
-            // Code 1000 = Normales geordnetes Schließen (z. B. User klickt auf "Ausloggen")
             if (event.code === 1000) {
                 console.log("Erfolgreich abgemeldet.");
                 window.location.reload();
                 return;
             }
 
-            // Ungeplanter Verbindungsabbruch (z.B. Server-Neustart oder WLAN weg)
-            // Hier versuchen wir nach 5 Sekunden automatisch einen Wiederverbindungsaufbau (Reconnection)
-            console.log("Verbindung verloren. Versuche Wiederaufbau in 5 Sekunden...");
+            console.log(
+                "Verbindung verloren. Versuche Wiederaufbau in 5 Sekunden...",
+            );
             setTimeout(() => {
                 this.connect();
             }, 5000);
@@ -1817,6 +2018,377 @@ export class RealtimeSync {
         };
     }
 
+
+    /**
+     * Sendet eine Anfrage im TableObject-Format an den Server und wartet auf die Antwort.
+     * @param {MessageType} type - Nachrichtentyp (z.B. "GET_DATA", "REQUEST_LOCK", "SAVE_DATA", ...)
+     * @param {Object<string, TableObject>} table_objects - Die betroffenen Tabellen-Objekte
+     * @param {number} [timeoutMs=15000] - Timeout in Millisekunden
+     * @returns {Promise<ClientServerMessage>}
+     */
+    sendRequest(type, table_objects, timeoutMs = 15000) {
+        return new Promise((resolve, reject) => {
+            if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+                reject(new Error("WebSocket ist nicht verbunden."));
+                return;
+            }
+
+            const request_id = getGSID();
+
+            const timer = setTimeout(() => {
+                if (this.pendingRequests.has(request_id)) {
+                    this.pendingRequests.delete(request_id);
+                    reject(new Error(`Server-Timeout bei Anfrage '${type}' (${request_id})`));
+                }
+            }, timeoutMs);
+
+            this.pendingRequests.set(request_id, {
+                resolve: (/** @type {ClientServerMessage} */ data) => {
+                    clearTimeout(timer);
+                    resolve(data);
+                },
+                reject: (/** @type {Error} */ err) => {
+                    clearTimeout(timer);
+                    reject(err);
+                }
+            });
+
+            /** @type {ClientServerMessage} */
+            const payload = {
+                type: type,
+                request_id: request_id,
+                table_objects: table_objects
+            };
+
+            this.ws.send(JSON.stringify(payload));
+        });
+    }
+
+    /**
+     * Fragt Daten für eine oder mehrere Abfragen (QuestObject) vom Server ab.
+     * @param {Object<string, QuestObject>} quest_objects
+     * @returns {Promise<ClientServerMessage>}
+     */
+    requestData(quest_objects) {
+        return new Promise((resolve, reject) => {
+            if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+                reject(new Error("WebSocket ist nicht verbunden."));
+                return;
+            }
+
+            const request_id = getGSID();
+
+            const timer = setTimeout(() => {
+                if (this.pendingRequests.has(request_id)) {
+                    this.pendingRequests.delete(request_id);
+                    reject(new Error(`Server-Timeout bei Anfrage 'GET_DATA' (${request_id})`));
+                }
+            }, 15000);
+
+            this.pendingRequests.set(request_id, {
+                resolve: (/** @type {ClientServerMessage} */ data) => {
+                    clearTimeout(timer);
+                    resolve(data);
+                },
+                reject: (/** @type {Error} */ err) => {
+                    clearTimeout(timer);
+                    reject(err);
+                }
+            });
+
+            /** @type {ClientServerMessage} */
+            const payload = {
+                type: "GET_DATA",
+                request_id: request_id,
+                quest_objects: quest_objects
+            };
+
+            this.ws.send(JSON.stringify(payload));
+        });
+    }
+
+
+    /**
+     * Fordert Bearbeitungssperren für einen oder mehrere Datensätze an.
+     * @param {Object<string, TableObject>} table_objects - Enthält jeweils die ID-Spalte(n) der zu sperrenden Zeilen
+     * @returns {Promise<ClientServerMessage>}
+     */
+    requestLocks(table_objects) {
+        return this.sendRequest("REQUEST_LOCK", table_objects);
+    }
+
+    /**
+     * Gibt aktive Bearbeitungssperren wieder frei.
+     * @param {Object<string, TableObject>} table_objects - Enthält jeweils die Spalte "lock_id"
+     * @returns {Promise<ClientServerMessage>}
+     */
+    releaseLocks(table_objects) {
+        return this.sendRequest("RELEASE_LOCK", table_objects);
+    }
+
+    /**
+     * Speichert geänderte (mit lock_id) und neue Datensätze (ohne lock_id) transaktionssicher.
+     * @param {Object<string, TableObject>} table_objects
+     * @returns {Promise<ClientServerMessage>}
+     */
+    saveData(table_objects) {
+        return this.sendRequest("SAVE_DATA", table_objects);
+    }
+
+    /**
+     * Löscht einen oder mehrere Datensätze auf dem Server.
+     * @param {Object<string, TableObject>} table_objects
+     * @returns {Promise<ClientServerMessage>}
+     */
+    deleteData(table_objects) {
+        return this.sendRequest("DELETE_DATA", table_objects);
+    }
+
+
+    /**
+     * Prüft in der lokalen locksTable, ob ein Datensatz aktuell gesperrt ist.
+     * @param {string} driver - Treiber-ID
+     * @param {string} table - Tabellenname
+     * @param {any | any[]} recordId - ID-Wert (oder Array bei zusammengesetzten Schlüsseln)
+     * @returns {LockData | null}
+     */
+    getLockForRecord(driver, table, recordId) {
+        if (!this.locksTable) return null;
+
+        /** @type {LockData | null} */
+        const lock = this.locksTable.find({
+            driver: driver,
+            table: table,
+            id: recordId
+        });
+
+        return lock || null;
+    }
+
+    /**
+     * Gibt alle aktiven Sperren eines bestimmten Benutzers für eine Tabelle zurück.
+     * @param {string} driver - Treiber-ID
+     * @param {string} table - Tabellenname
+     * @param {string} username - Aktueller Benutzername
+     * @returns {LockData[]}
+     */
+    getLocksByUser(driver, table, username) {
+        if (!this.locksTable) return [];
+
+        /** @type {LockData[]} */
+        const locks = this.locksTable.findAll({
+            driver: driver,
+            table: table,
+            username: username
+        });
+
+        return locks || [];
+    }
+
+    /**
+     * Erzeugt einen einheitlichen Map-Schlüssel für driver, table und recordId.
+     * @param {string} driver
+     * @param {string} table
+     * @param {any | any[]} recordId
+     * @returns {string}
+     */
+    _makeLockKey(driver, table, recordId) {
+        return `${driver}::${table}::${JSON.stringify(recordId)}`;
+    }
+
+    /**
+     * Fordert Bearbeitungssperren für einen oder mehrere Datensätze an,
+     * speichert erhaltene lock_ids intern in myActiveLocks und zeigt eventuelle Ablehnungen als Toast an.
+     *
+     * @param {Object<string, TableObject>} table_objects
+     * @returns {Promise<{ hasErrors: boolean, deniedIdsByObject: Object<string, any[]>, response: ClientServerMessage }>}
+     */
+    async lockRecords(table_objects) {
+        const response = await this.requestLocks(table_objects);
+        const status = this.uiController
+            ? this.uiController.processServerStates(response.table_objects)
+            : { hasErrors: false, deniedIdsByObject: {} };
+
+        if (response.table_objects) {
+            const objectNames = Object.keys(response.table_objects);
+            for (let i = 0; i < objectNames.length; i++) {
+                const objName = objectNames[i];
+                const tObj = response.table_objects[objName];
+                const rows = tObj.rows;
+
+                if (!rows || rows.length < 2) continue;
+
+                const headers = rows[0];
+                const lockColIdx = headers.indexOf("lock_id");
+                if (lockColIdx === -1) continue;
+
+                const idCols = Array.isArray(tObj.id_name) ? tObj.id_name : [tObj.id_name];
+
+                for (let r = 1; r < rows.length; r++) {
+                    const row = rows[r];
+                    const lockId = String(row[lockColIdx] || "");
+                    if (!lockId) continue;
+
+                    let recordId = null;
+                    if (idCols.length === 1) {
+                        const idx = headers.indexOf(idCols[0]);
+                        recordId = idx !== -1 ? row[idx] : null;
+                    } else {
+                        recordId = new Array(idCols.length);
+                        for (let c = 0; c < idCols.length; c++) {
+                            const idx = headers.indexOf(idCols[c]);
+                            recordId[c] = idx !== -1 ? row[idx] : null;
+                        }
+                    }
+
+                    if (recordId !== null) {
+                        const key = this._makeLockKey(tObj.driver, tObj.table, recordId);
+                        this.myActiveLocks.set(key, {
+                            lock_id: lockId,
+                            driver: tObj.driver,
+                            table: tObj.table
+                        });
+                    }
+                }
+            }
+        }
+
+        return {
+            hasErrors: status.hasErrors,
+            deniedIdsByObject: status.deniedIdsByObject,
+            response: response
+        };
+    }
+
+    /**
+     * Hängt gespeicherte lock_ids automatisch an die zu speichernden Zeilen an,
+     * sendet SAVE_DATA an den Server und gibt verbrauchte Sperren nach Erfolg lokal frei.
+     *
+     * @param {Object<string, TableObject>} table_objects
+     * @returns {Promise<{ hasErrors: boolean, deniedIdsByObject: Object<string, any[]>, response: ClientServerMessage }>}
+     */
+    async saveWithLocks(table_objects) {
+        /** @type {Object<string, TableObject>} */
+        const payloadTables = {};
+        /** @type {string[]} */
+        const usedLockKeys = [];
+
+        const objectNames = Object.keys(table_objects);
+        for (let i = 0; i < objectNames.length; i++) {
+            const objName = objectNames[i];
+            const tObj = table_objects[objName];
+            const rows = tObj.rows;
+
+            if (!rows || rows.length < 2) continue;
+
+            const headers = rows[0];
+            const hasLockCol = headers.indexOf("lock_id") !== -1;
+            const newHeaders = hasLockCol ? [...headers] : [...headers, "lock_id"];
+            const newRows = [newHeaders];
+
+            const idCols = Array.isArray(tObj.id_name) ? tObj.id_name : [tObj.id_name];
+
+            for (let r = 1; r < rows.length; r++) {
+                const srcRow = rows[r];
+
+                let recordId = null;
+                if (idCols.length === 1) {
+                    const idx = headers.indexOf(idCols[0]);
+                    recordId = idx !== -1 ? srcRow[idx] : null;
+                } else {
+                    recordId = new Array(idCols.length);
+                    for (let c = 0; c < idCols.length; c++) {
+                        const idx = headers.indexOf(idCols[c]);
+                        recordId[c] = idx !== -1 ? srcRow[idx] : null;
+                    }
+                }
+
+                const lockKey = recordId !== null ? this._makeLockKey(tObj.driver, tObj.table, recordId) : "";
+                const lockEntry = lockKey ? this.myActiveLocks.get(lockKey) : undefined;
+                const lockId = lockEntry ? lockEntry.lock_id : null;
+
+                if (lockEntry) {
+                    usedLockKeys.push(lockKey);
+                }
+
+                if (hasLockCol) {
+                    const copyRow = [...srcRow];
+                    const lockIdx = headers.indexOf("lock_id");
+                    if (!copyRow[lockIdx] && lockId) {
+                        copyRow[lockIdx] = lockId;
+                    }
+                    newRows.push(copyRow);
+                } else {
+                    newRows.push([...srcRow, lockId]);
+                }
+            }
+
+            payloadTables[objName] = {
+                ...tObj,
+                rows: newRows
+            };
+        }
+
+        const response = await this.saveData(payloadTables);
+        const status = this.uiController
+            ? this.uiController.processServerStates(response.table_objects)
+            : { hasErrors: false, deniedIdsByObject: {} };
+
+        if (!status.hasErrors) {
+            for (let i = 0; i < usedLockKeys.length; i++) {
+                this.myActiveLocks.delete(usedLockKeys[i]);
+            }
+            if (this.uiController) {
+                this.uiController.showNotification("success", "Daten erfolgreich gespeichert.");
+            }
+        }
+
+        return {
+            hasErrors: status.hasErrors,
+            deniedIdsByObject: status.deniedIdsByObject,
+            response: response
+        };
+    }
+
+    /**
+     * Gibt alle aktuell vom Client gehaltenen Bearbeitungssperren auf dem Server frei.
+     * Ideal beim Klick auf "Abbrechen" oder beim Verlassen einer Maske (Hash-Wechsel).
+     */
+    async releaseAllMyLocks() {
+        if (this.myActiveLocks.size === 0) return;
+
+        /** @type {Object<string, TableObject>} */
+        const releaseTables = {};
+        const entries = Array.from(this.myActiveLocks.values());
+
+        for (let i = 0; i < entries.length; i++) {
+            const entry = entries[i];
+            const tableKey = `${entry.driver}__${entry.table}`;
+            if (!releaseTables[tableKey]) {
+                releaseTables[tableKey] = {
+                    driver: entry.driver,
+                    table: entry.table,
+                    id_name: "lock_id",
+                    rows: [["lock_id"]]
+                };
+            }
+            releaseTables[tableKey].rows.push([entry.lock_id]);
+        }
+
+        this.myActiveLocks.clear();
+
+        try {
+            const response = await this.releaseLocks(releaseTables);
+            if (this.uiController) {
+                this.uiController.processServerStates(response.table_objects);
+            }
+        } catch (err) {
+            console.warn("Fehler beim Freigeben der Sperren:", err);
+        }
+    }
+
+
+
     /**
      * Vereinfacht das Senden von strukturierten Nachrichten an den Bun-Server
      * @param {Partial<ClientServerMessage>} data - Daten zum Senden
@@ -1825,52 +2397,15 @@ export class RealtimeSync {
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
             this.ws.send(JSON.stringify(data));
         } else {
-            console.error("WebSocket ist nicht offen. Nachricht verworfen:", data.type);
+            console.error(
+                "WebSocket ist nicht offen. Nachricht verworfen:",
+                data.type,
+            );
         }
     }
 
     // todo: Asynchrone Requests
 
-    /**
-     * Sendet eine Anfrage und gibt ein Promise zurück, das auflöst,
-     * sobald der Server mit der passenden requestId antwortet.
-     * @param {string} driverId - Name des DatenTreibers
-     * @param {string} tableName - Name der Daten Tabelle/Datei
-     * @param {Object<string,any>} [quest] - Anfrage, Daten Einschränkung
-     */
-    async requestData(driverId, tableName, quest) {
-        const requestId = getGSID();
-
-        /** @type {ClientServerMessage} */
-        const message = {
-            type: "GET_DATA"
-            , requestId
-            , driverId
-            , tableName
-            , quest
-        };
-
-        // Wir senden ab und geben ein Promise zurück
-        return new Promise((resolve, reject) => {
-            // Wir merken uns, wie wir das Promise auflösen können, wenn die Antwort kommt
-            this.pendingRequests.set(requestId, { resolve, reject });
-
-            // Timeout einbauen, damit die UI nicht ewig einfriert, falls der Server abstürzt
-            setTimeout(() => {
-                if (this.pendingRequests.has(requestId)) {
-                    this.pendingRequests.delete(requestId);
-                    reject(new Error(`Timeout bei Anfrage ${requestId}`));
-                }
-            }, 10000); // 10 Sekunden Timeout
-
-            if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-                this.ws.send(JSON.stringify(message));
-            } else {
-                console.error("WebSocket ist nicht offen. Nachricht verworfen:", message.type);
-                 reject(new Error(`WebSocket ist nicht offen. Nachricht verworfen: ${message.type}`));
-            }
-        });
-    }
 
     // // Wird von ws.onmessage aufgerufen
     // handleIncomingMessage(jsonString) {
@@ -1894,7 +2429,6 @@ export class RealtimeSync {
     //     }
     // }
 }
-
 
 
 // ===================================================
@@ -1930,7 +2464,6 @@ export class InfoRouter {
         return obj;
     }
 
-
     /**
      * Prüft den Hash in der URL
      * @returns {Object<string,Array<any>>|undefined}
@@ -1941,7 +2474,9 @@ export class InfoRouter {
         // domain.de/#?api.menu=/menu/menu1&api.content=/forms/form1&ws.addresse=id:456,name:hallo&ws.bestellungen=gsid:25
         const hash = window.location.hash;
         const hashString = hash.includes("?") ? hash.split("?")[1] : "";
-        if (!hashString) { return; }
+        if (!hashString) {
+            return;
+        }
 
         // In parts "key=value" aufsplitten
         const parts = hashString.split("&");
@@ -1959,15 +2494,16 @@ export class InfoRouter {
 
             // wenn Websocket-Daten - startet mit "ws."
             if (key_value[0].startsWith("ws.")) {
-                ws_list.push([key_value[0].substring(3), this.get_obj_from_string(key_value[1])]);
+                ws_list.push([
+                    key_value[0].substring(3),
+                    this.get_obj_from_string(key_value[1]),
+                ]);
             }
         }
 
         // Zurückgeben
         return { api: api_list, ws: ws_list };
     }
-
-
 }
 
 // ==========================================
@@ -1977,31 +2513,48 @@ export class InfoRouter {
 export const infoUISchema = new Schema("infoUISchema");
 
 // Enums
-infoUISchema.setEnum({ name: "InfoUIInputType", values: InfoUIInputType_values });
+infoUISchema.setEnum({
+    name: "InfoUIInputType",
+    values: InfoUIInputType_values,
+});
 
 // InfoUITableCol
-infoUISchema.setDataType({ name: "InfoUITableCol", art: "object", id: "column_name" });
+infoUISchema.setDataType({
+    name: "InfoUITableCol",
+    art: "object",
+    id: "column_name",
+});
 infoUISchema.addProperty("InfoUITableCol", "column_name");
 infoUISchema.addProperty("InfoUITableCol", "display_name");
 infoUISchema.addProperty("InfoUITableCol", "position", { prop_type: "int" });
 infoUISchema.addProperty("InfoUITableCol", "format", { min: 0 });
 
 // InfoUIFormField
-infoUISchema.setDataType({ name: "InfoUIFormField", art: "object", id: "field_name" });
+infoUISchema.setDataType({
+    name: "InfoUIFormField",
+    art: "object",
+    id: "field_name",
+});
 infoUISchema.addProperty("InfoUIFormField", "field_name");
 infoUISchema.addProperty("InfoUIFormField", "label");
 infoUISchema.addProperty("InfoUIFormField", "position", { prop_type: "int" });
-infoUISchema.addProperty("InfoUIFormField", "ui_element", { prop_type: "InfoUIInputType", min: 0 });
+infoUISchema.addProperty("InfoUIFormField", "ui_element", {
+    prop_type: "InfoUIInputType",
+    min: 0,
+});
 infoUISchema.addProperty("InfoUIFormField", "action_module", { min: 0 });
 infoUISchema.addProperty("InfoUIFormField", "action_function", { min: 0 });
 
 // InfoUIFormField
-infoUISchema.setDataType({ name: "InfoUIDetailField", art: "object", id: "field_name" });
+infoUISchema.setDataType({
+    name: "InfoUIDetailField",
+    art: "object",
+    id: "field_name",
+});
 infoUISchema.addProperty("InfoUIDetailField", "field_name");
 infoUISchema.addProperty("InfoUIDetailField", "label");
 infoUISchema.addProperty("InfoUIDetailField", "position", { prop_type: "int" });
 infoUISchema.addProperty("InfoUIDetailField", "format", { min: 0 });
-
 
 // ==========================================
 //   UI- Komponenten
@@ -2038,19 +2591,23 @@ infoUIForm_form.add_field("action_module");
 infoUIForm_form.add_field("action_function");
 infoUIForm_form.setSelectOptions("ui_element", InfoUIInputType_values);
 
-
 //-------  Schema Komponenten ---------
 
 // ObjektTypen
-export const infoUISchema_typelist = new InfoUITable("schema_typelist", "Schema Type List");
+export const infoUISchema_typelist = new InfoUITable(
+    "schema_typelist",
+    "Schema Type List",
+);
 infoUISchema_typelist.add_col("name");
 infoUISchema_typelist.add_col("art");
 infoUISchema_typelist.add_col("base_name");
 infoUISchema_typelist.add_col("simple_types");
 
-
 // Propertys von Objekt Typen
-export const infoUISchema_proplist = new InfoUITable("schema_proplist", "Schema Property List");
+export const infoUISchema_proplist = new InfoUITable(
+    "schema_proplist",
+    "Schema Property List",
+);
 infoUISchema_proplist.add_col("name");
 infoUISchema_proplist.add_col("pos");
 infoUISchema_proplist.add_col("prop_type");
@@ -2059,9 +2616,11 @@ infoUISchema_proplist.add_col("max");
 infoUISchema_proplist.add_col("default");
 infoUISchema_proplist.add_col("fix");
 
-
 // Simple Typen
-export const infoUISchema_simpletypelist = new InfoUITable("schema_simpletypelist", "Schema SimpleType List");
+export const infoUISchema_simpletypelist = new InfoUITable(
+    "schema_simpletypelist",
+    "Schema SimpleType List",
+);
 infoUISchema_simpletypelist.add_col("name");
 infoUISchema_simpletypelist.add_col("art");
 infoUISchema_simpletypelist.add_col("length");
@@ -2076,11 +2635,10 @@ infoUISchema_simpletypelist.add_col("min_exclusive");
 infoUISchema_simpletypelist.add_col("max_exclusive");
 infoUISchema_simpletypelist.add_col("max_inclusive");
 
-
-
 // ==========================================
 //   Beispiel APP
 // ---------------
+
 
 // // app.js (Spezifischer Business-Anwendungsfall)
 // import { UiController, UiColumn, InfoUITable } from "./infoui.js";
@@ -2124,6 +2682,38 @@ infoUISchema_simpletypelist.add_col("max_inclusive");
 //     console.log(`app.js hat die Auswahl mitbekommen: ${tableId} -> ${recordId}`);
 //     // Hier folgt dein sync.send(...) für den WebSocket
 // });
+
+
+// ----------------------------------------------------------------
+
+
+// kundenTabelle.on("row-edit", async (table) => {
+//     const row = table.dataTable.getRow(table.activeRowIdx + 1);
+//     const id = table.dataTable.getID(row);
+//
+//     // 1. Sperre direkt über RealtimeSync anfordern
+//     const status = await sync.lockRecords({
+//         kunden: { driver: "sqlite", table: "kunden", id_name: "gsid", rows: [["gsid"], [id]] }
+//     });
+//
+//     if (!status.hasErrors) {
+//         // 2. Nur wenn Sperre geklappt hat, Formular in Spalte 2 öffnen!
+//         controller.addColumn(bearbeitenSpalte);
+//     }
+// });
+//
+// kundenForm.on("save", async (form) => {
+//     // 1. Erst lokal validieren (kann nur die app.js entscheiden!)
+//     if (!form.validate(meinSchema)) return;
+//
+//     // 2. Dann mit automatischer lock_id speichern
+//     await sync.saveWithLocks({
+//         kunden: { driver: "sqlite", table: "kunden", id_name: "gsid", rows: geaenderteRows }
+//     });
+// });
+
+
+
 
 // -------  2. Beispiel --------------------
 
@@ -2191,6 +2781,5 @@ infoUISchema_simpletypelist.add_col("max_inclusive");
 //         });
 //     }
 // });
-
 
 // ==========================================

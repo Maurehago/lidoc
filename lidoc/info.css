@@ -111,7 +111,7 @@
 body {
     color: #000 !important;background-color: #fff !important
   }
-  
+
   /* Primary Color */
   [color-p],.color-p,[hover-p]:hover,.hover-p:hover {
     color: #fff !important;background-color: #205D67 !important
@@ -119,7 +119,7 @@ body {
   [color-p2],.color-p2,[hover-p2]:hover,.hover-p2:hover {
     color: #ffffff !important;background-color: #639A67 !important
   }
-  
+
   /* Secondary Color */
   [color-s],.color-s,[hover-s]:hover,.hover-s:hover {
     color: #000000 !important;background-color: #D8EBB5 !important
@@ -127,7 +127,7 @@ body {
   [color-s2],.color-s2,[hover-s2]:hover,.hover-s2:hover {
     color: #000 !important;background-color: #D9BF77 !important
   }
-  
+
   /* Alternative Color */
   [color-a],.color-a,[hover-v]:hover,.hover-a:hover {
     color: #000 !important;background-color: #F6AAD0 !important
@@ -135,7 +135,7 @@ body {
   [color-a2],.color-a2,[hover-a2]:hover,.hover-a2:hover {
     color: #000 !important;background-color: #E9767C !important
   }
-  
+
   /** Aktive elemente **/
   .active {
     color: #000000 !important;background-color: #D8EBB5 !important
@@ -172,7 +172,17 @@ td.active {
     font-weight: bold;
 }
 
-css/* Ergänzung für infoui.css */
+/* Gesperrte Zeile in InfoUITable */
+.ui-view-container tr.row-locked {
+    background-color: #fff8eb !important;
+    color: #8a5300;
+}
+
+.ui-view-container tr.row-locked td:first-child::before {
+    content: "🔒 ";
+}
+
+/*css/* Ergänzung für infoui.css */
 
 /* Horizontaler Zellenfokus in Tabellen */
 .ui-view-container td.active-cell {
@@ -200,9 +210,9 @@ input.input-error, select.input-error {
     body{color: #fff !important;background-color: #333 !important}
     */
   }
-  
+
   /*=====================
-    Page Elemente 
+    Page Elemente
   ----------------*/
 
 .sidebar {
@@ -211,7 +221,7 @@ input.input-error, select.input-error {
 }
 
 .sidebar nav {
-    max-height: 100vh; 
+    max-height: 100vh;
     overflow: auto;
 }
 

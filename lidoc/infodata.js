@@ -52,7 +52,7 @@
  * @typedef {"GET_DATA" | "REQUEST_LOCK" | "RELEASE_LOCK" | "SAVE_DATA"
  * | "DELETE_DATA" | "SAVE_CONFIG" | "INITIAL_STATE" | "LOCK_UPDATED"
  * | "DATA" | "ERROR" | "LOCK_DENIED" | "LOCK_RELEASED"
- * | "SAVE_SUCCESS" | "DATA_MUTATED" | "DELETE_SUCCESS"} MessageType
+ * | "SAVE_SUCCESS" | "DATA_DELETED" | "DATA_MUTATED" | "DELETE_SUCCESS"} MessageType
  */
 
 /**
@@ -152,7 +152,7 @@ export const StateObject_unique = "gsid";
  * @property {string} username - Name des Benutzers, der den Datensatz aktuell sperrt
  * @property {string} locktime - Uhrzeit des Sperr-Zeitpunkts (LocaleTimeString)
  */
-export const LockData_cols = ["gsid", "driverid", "tablename", "recordid", "username", "locktime"];
+export const LockData_cols = ["gsid", "driver", "table", "id", "username", "locktime"];
 
 
 
