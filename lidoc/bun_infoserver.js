@@ -11,6 +11,7 @@ import { DataTable, LockData_cols, StateObject_cols } from "./infodata.js";
 import { DBDriver } from "./db-driver.js";
 import { FileDriver } from "./db-files.js";
 import { SQLiteDriver } from "./db-sqlite.js";
+import { FirebirdDriver } from "./db-firebird.js";
 import { error, table } from "console";
 
 //import { JsonFileDriver } from "./db_drivers.js";
@@ -24,7 +25,6 @@ import { error, table } from "console";
  * @import {ApplicationConfig, ClientServerMessage, Token, LockData, TableObject, QuestObject, ErrorObject, StateObject, DataRows} from "./infodata.js"
  */
 
-
 /** @type {DataTable<LockData>} */
 const LockList = new DataTable("lockdata", [LockData_cols], "gsid");
 
@@ -36,7 +36,6 @@ const LockList = new DataTable("lockdata", [LockData_cols], "gsid");
  * @property {string} [clientId]
  */
 
-
 // =========================================================================
 //   SERVER BOOTSTRAPPING & INITIALISIERUNG (server.js)
 // =========================================================================
@@ -44,11 +43,10 @@ const LockList = new DataTable("lockdata", [LockData_cols], "gsid");
 // 2. ANWENDUNGSNAME ERMITTELN (Aus Startparametern oder Fallback)
 // Aufruf-Beispiel: bun run server.js --name="MeinLagerSystem"
 const args = Bun.argv;
-const nameArg = args.find(arg => arg.startsWith("--name="));
+const nameArg = args.find((arg) => arg.startsWith("--name="));
 const APP_NAME = nameArg ? nameArg.split("=")[1] : "info_app";
 
 console.log(`\n=== Bootstrapping gestartet: "${APP_NAME}" ===`);
-
 
 /**
  * Gibt eine neue GlobalShortId zurück
@@ -57,11 +55,9 @@ console.log(`\n=== Bootstrapping gestartet: "${APP_NAME}" ===`);
  */
 export function getGSID(large) {
     if (large) {
-        return new Date().getTime().toString(36) +
-            crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
+        return new Date().getTime().toString(36) + crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
     } else {
-        return new Date().getTime().toString(36) +
-            crypto.getRandomValues(new Uint16Array(1))[0].toString(36);
+        return new Date().getTime().toString(36) + crypto.getRandomValues(new Uint16Array(1))[0].toString(36);
     }
 }
 
@@ -83,7 +79,6 @@ function getProjectFolder() {
 function getConfigFilePath() {
     return join(getProjectFolder(), "config.json");
 }
-
 
 /**
  * Liefert die Indexes für Spaltennamen zurück
@@ -126,20 +121,20 @@ function getColValues(colIndex, cols) {
 }
 
 /**
-* Liest den ID-Wert (oder das ID-Array bei zusammengesetzten Schlüsseln)
-* direkt im Original-Datentyp aus einer Datenzeile aus.
-*
-* @param {Array<string>} headers - Die Kopfzeile (rows[0])
-* @param {Array<any>} row - Die aktuelle Datenzeile
-* @param {string | string[]} id_name - Name(n) der Primärschlüssel-Spalte(n)
-* @returns {any | any[] | null} Einzelwert, Array oder null (falls neuer Datensatz)
-*/
+ * Liest den ID-Wert (oder das ID-Array bei zusammengesetzten Schlüsseln)
+ * direkt im Original-Datentyp aus einer Datenzeile aus.
+ *
+ * @param {Array<string>} headers - Die Kopfzeile (rows[0])
+ * @param {Array<any>} row - Die aktuelle Datenzeile
+ * @param {string | string[]} id_name - Name(n) der Primärschlüssel-Spalte(n)
+ * @returns {any | any[] | null} Einzelwert, Array oder null (falls neuer Datensatz)
+ */
 function extractRecordId(headers, row, id_name) {
     if (!Array.isArray(id_name)) {
         const colIdx = headers.indexOf(id_name);
         if (colIdx === -1) return null;
         const val = row[colIdx];
-        return (val === undefined || val === null || val === "") ? null : val;
+        return val === undefined || val === null || val === "" ? null : val;
     }
 
     const idValues = [];
@@ -185,7 +180,6 @@ function stripColumnFromRows(rows, colToRemove) {
     return cleanRows;
 }
 
-
 /**
  * Speichert die gesamte Anwendungskonfiguration direkt als Datei ab.
  * (Wird nicht durch einen DBDriver geschleust, da rein lokale Benutzer-Einstellung)
@@ -221,16 +215,15 @@ async function loadOrInitializeConfig() {
 
     /** @type {ApplicationConfig} */
     const freshConfig = {
-        appName: APP_NAME
-        , isNewSystem: true
-        , drivers: []
-        , defaultDriverId: null
+        appName: APP_NAME,
+        isNewSystem: true,
+        drivers: [],
+        defaultDriverId: null,
     };
 
     await saveApplicationConfig(freshConfig);
     return freshConfig;
 }
-
 
 // Hilfsfunktion zum Generieren des HTML-Formulars
 function renderLoginForm(errorMessage = "", nextUrl = "/", reason = "") {
@@ -264,8 +257,8 @@ function renderLoginForm(errorMessage = "", nextUrl = "/", reason = "") {
         <div class="login-card">
             <h2>Anmelden</h2>
 
-            ${infoMessage ? `<div class="info">${infoMessage}</div>` : ''}
-            ${errorMessage ? `<div class="error">${errorMessage}</div>` : ''}
+            ${infoMessage ? `<div class="info">${infoMessage}</div>` : ""}
+            ${errorMessage ? `<div class="error">${errorMessage}</div>` : ""}
 
             <!-- Formular sendet ganz normal per POST an /login -->
             <form method="POST" action="/login" id="loginForm">
@@ -297,10 +290,6 @@ function renderLoginForm(errorMessage = "", nextUrl = "/", reason = "") {
     </html>
     `;
 }
-
-
-
-
 
 // 3. SERVER CLASS IMPLEMENTIERUNG
 export class RealtimeServer {
@@ -352,14 +341,17 @@ export class RealtimeServer {
         const config = await loadOrInitializeConfig();
         this.activeDrivers.clear();
 
-        // Standard-Projektordner immer als Treiber "project_files" registrieren,
+        // Standard-Projektordner immer als Treiber "APP" registrieren,
         // damit eine neue App im Zustand "NULL" sofort Schemas, Layouts & Configs speichern kann
-        const defaultFilesDriver = new FileDriver("project_files", getProjectFolder());
-        defaultFilesDriver.name = "Projekt-Dateien";
-        this.activeDrivers.set("project_files", defaultFilesDriver);
+        // const defaultFilesDriver = new FileDriver("project_files", getProjectFolder());
+        // defaultFilesDriver.name = "Projekt-Dateien";
+        // this.activeDrivers.set("project_files", defaultFilesDriver);
+
+        // System-Treiber "APP" für Projekt-Root-Dateien (config.json, ui_views.json, schemas, ...)
+        this.activeDrivers.set("APP", new FileDriver("APP", getProjectFolder()));
 
         if (config.isNewSystem || config.drivers.length === 0) {
-            console.log("Zustand 'NULL': Standard-Treiber 'project_files' aktiv. Warte auf weitere Einrichtung...");
+            console.log("Zustand 'NULL': Standard-Treiber 'APP' aktiv. Warte auf weitere Einrichtung...");
             return;
         }
 
@@ -368,38 +360,28 @@ export class RealtimeServer {
                 console.log(`Initialisiere Treiber [${driverCfg.id}] vom Typ [${driverCfg.type}]...`);
 
                 if (driverCfg.type === "SQLITE") {
-                    const fullDbPath = driverCfg.connectionString.startsWith(".")
-                        ? join(getProjectFolder(), driverCfg.connectionString)
-                        : driverCfg.connectionString;
+                    const fullDbPath = driverCfg.connectionString.startsWith(".") ? join(getProjectFolder(), driverCfg.connectionString) : driverCfg.connectionString;
 
                     const driverInstance = new SQLiteDriver(driverCfg.id, driverCfg.name, fullDbPath);
                     this.activeDrivers.set(driverCfg.id, driverInstance);
-                }
-                else if (driverCfg.type === "FIREBIRD") {
+                } else if (driverCfg.type === "FIREBIRD") {
                     console.log(`Teste Netzwerk-Verbindung zu Firebird über ConnectionString...`);
-                    // Sobald db-firebird.js fertig ist:
-                    // const driverInstance = new FirebirdDriver(driverCfg.id, driverCfg.name, driverCfg.connectionString);
-                    // await driverInstance.connect();
-                    // this.activeDrivers.set(driverCfg.id, driverInstance);
-                }
-                else if (driverCfg.type === "FOLDER") {
-                    const fullFolderPath = driverCfg.connectionString.startsWith(".")
-                        ? join(getProjectFolder(), driverCfg.connectionString)
-                        : driverCfg.connectionString;
+                    const driverInstance = new FirebirdDriver(driverCfg.id, driverCfg.name, driverCfg.connectionString);
+                    await driverInstance.connect();
+                    this.activeDrivers.set(driverCfg.id, driverInstance);
+                } else if (driverCfg.type === "FOLDER") {
+                    const fullFolderPath = driverCfg.connectionString.startsWith(".") ? join(getProjectFolder(), driverCfg.connectionString) : driverCfg.connectionString;
 
                     const driverInstance = new FileDriver(driverCfg.id, fullFolderPath);
                     driverInstance.name = driverCfg.name;
                     this.activeDrivers.set(driverCfg.id, driverInstance);
                 }
-
             } catch (err) {
                 console.error(`Fehler beim Starten des Treibers ${driverCfg.id}:`, err instanceof Error ? err.message : err);
             }
         }
         console.log(`${this.activeDrivers.size} Treiber erfolgreich im Server-Proxy registriert.`);
     }
-
-
 
     // Hilfsfunktion um ein bestimmtes Cookie aus dem Header-String zu lesen
     /**
@@ -427,9 +409,9 @@ export class RealtimeServer {
     getErrorMessage(message, request_id) {
         /** @type {ClientServerMessage} */
         return {
-            type: "ERROR"
-            , request_id
-            , message
+            type: "ERROR",
+            request_id,
+            message,
         };
     }
 
@@ -441,15 +423,14 @@ export class RealtimeServer {
         // Informiere ALLE Clients über den neuen globalen Sperr-Zustand
         /** @type {ClientServerMessage} */
         return {
-            type: "LOCK_UPDATED"
-            , table_objects: {
+            type: "LOCK_UPDATED",
+            table_objects: {
                 locks: {
-                    rows: LockList.rows
-                }
-            }
+                    rows: LockList.rows,
+                },
+            },
         };
     }
-
 
     /**
      * Startet den nativen Bun-HTTP- und WebSocket-Server
@@ -472,7 +453,7 @@ export class RealtimeServer {
 
                     // Formular Rendern
                     return new Response(renderLoginForm("", nextUrl), {
-                        headers: { "Content-Type": "text/html; charset=utf-8" }
+                        headers: { "Content-Type": "text/html; charset=utf-8" },
                     });
                 }
 
@@ -498,7 +479,7 @@ export class RealtimeServer {
                         if (!username) {
                             return new Response(renderLoginForm("Bitte Benutzernamen eingeben.", nextUrl), {
                                 status: 400,
-                                headers: { "Content-Type": "text/html; charset=utf-8" }
+                                headers: { "Content-Type": "text/html; charset=utf-8" },
                             });
                         }
 
@@ -507,7 +488,7 @@ export class RealtimeServer {
                             gsid: getGSID(),
                             userId: getGSID(),
                             username: username,
-                            exp: Date.now() + this.sessionTimeout
+                            exp: Date.now() + this.sessionTimeout,
                         };
                         this.tokens.set(token.gsid, token);
 
@@ -518,16 +499,15 @@ export class RealtimeServer {
                         return new Response(null, {
                             status: 303, // 303 See Other zwingt den Browser nach einem POST zu einem sauberen GET-Request
                             headers: {
-                                "Location": new URL(nextUrl, req.url).toString(),
-                                "Set-Cookie": `auth_token=${token.gsid}; Path=/; HttpOnly; SameSite=Strict` // "; Secure" hinzufügen in Echtsystemen
-                            }
+                                Location: new URL(nextUrl, req.url).toString(),
+                                "Set-Cookie": `auth_token=${token.gsid}; Path=/; HttpOnly; SameSite=Strict`, // "; Secure" hinzufügen in Echtsystemen
+                            },
                         });
-
                     } catch (error) {
                         console.error("Login-Fehler:", error);
                         return new Response(renderLoginForm("Ein interner Fehler ist aufgetreten.", "/"), {
                             status: 500,
-                            headers: { "Content-Type": "text/html; charset=utf-8" }
+                            headers: { "Content-Type": "text/html; charset=utf-8" },
                         });
                     }
                 }
@@ -609,7 +589,6 @@ export class RealtimeServer {
                     }
                 }
 
-
                 // WebSocket Upgrade Handshake
                 if (url.pathname === "/socket") {
                     // todo: Benutzer Daten -> Anmeldung
@@ -630,7 +609,6 @@ export class RealtimeServer {
                     // Wenn das Cookie fehlt oder ungültig ist, brechen wir den Handshake ab
                     return new Response("Nicht autorisiert", { status: 401 });
                 }
-
 
                 // 2. Standard-Pfad auf index.html umleiten
                 let filePath = url.pathname.endsWith("/") ? url.pathname + "index.html" : url.pathname;
@@ -669,12 +647,13 @@ export class RealtimeServer {
                     const driver_list = [["id", "name"]];
 
                     // Erst wenn das System eingerichtet ist, listen wir die echten Datenquellen auf
-                    if (!currentConfig.isNewSystem && this.activeDrivers.size > 0) { //
+                    if (!currentConfig.isNewSystem && this.activeDrivers.size > 0) {
+                        //
                         const driverIds = [...this.activeDrivers.keys()];
                         for (let i = 0; i < driverIds.length; i++) {
                             const driver_obj = this.activeDrivers.get(driverIds[i]);
                             if (driver_obj) {
-                                driver_list.push([driver_obj.id, driver_obj.name])
+                                driver_list.push([driver_obj.id, driver_obj.name]);
                             }
                         }
                     }
@@ -682,22 +661,22 @@ export class RealtimeServer {
                     // Schicke dem Client das initiale State-Paket über den Socket
                     /** @type {ClientServerMessage} */
                     const init_data = {
-                        type: "INITIAL_STATE"
-                        , table_objects: {
+                        type: "INITIAL_STATE",
+                        table_objects: {
                             drivers: {
-                                driver: "APP"
-                                , table: "drivers"
-                                , id_name: "id"
-                                , rows: driver_list
-                            }
-                            , locks: {
-                                driver: "APP"
-                                , table: "locks"
-                                , id_name: "gsid"
-                                , rows: LockList.rows
-                            }
-                        }
-                    }
+                                driver: "APP",
+                                table: "drivers",
+                                id_name: "id",
+                                rows: driver_list,
+                            },
+                            locks: {
+                                driver: "APP",
+                                table: "locks",
+                                id_name: "gsid",
+                                rows: LockList.rows,
+                            },
+                        },
+                    };
 
                     ws.send(JSON.stringify(init_data));
                 },
@@ -710,7 +689,6 @@ export class RealtimeServer {
                     const msg = JSON.parse(message.toString());
 
                     try {
-
                         // Prüfen, ob die Datenstruktur des Nutzers überhaupt existiert
                         if (!ws.data || !ws.data.userId) {
                             /** @type {ClientServerMessage} */
@@ -753,7 +731,6 @@ export class RealtimeServer {
                         const answer = { type: "ERROR", request_id };
 
                         switch (msg.type) {
-
                             // =================================================================
                             //   DATENABFRAGE
                             // =================================================================
@@ -771,21 +748,13 @@ export class RealtimeServer {
                                         const objectName = objects[i];
                                         const quest_object = quest_objects[objectName];
 
-                                        // Prüfen ob di Anfrage an die APP
-                                        if (quest_object.driver == "APP") {
-                                            // todo: Wenn Treiber
-
-                                            // todo: Wenn Locks
-
-                                        } else {
-                                            const driver = this.activeDrivers.get(quest_object.driver || "");
-                                            if (driver) {
-                                                // Treiber erhält die vollständig ausformulierte Quest mit EXISTS-Kette
-                                                answerTables[objectName] = {
-                                                    driver: quest_object.driver
-                                                    , rows: await driver.getRows(quest_object)
-                                                };
-                                            }
+                                        const driver = this.activeDrivers.get(quest_object.driver || "");
+                                        if (driver) {
+                                            // Treiber erhält die vollständig ausformulierte Quest mit EXISTS-Kette
+                                            answerTables[objectName] = {
+                                                driver: quest_object.driver,
+                                                rows: await driver.getRows(quest_object),
+                                            };
                                         }
                                     }
 
@@ -827,12 +796,7 @@ export class RealtimeServer {
                                             const recordId = extractRecordId(headers, currentRow, tableObj.id_name);
 
                                             if (recordId === null) {
-                                                stateRows.push([
-                                                    getGSID(),
-                                                    "INVALID_ID",
-                                                    "Fehlende oder ungültige Datensatz-ID",
-                                                    null
-                                                ]);
+                                                stateRows.push([getGSID(), "INVALID_ID", "Fehlende oder ungültige Datensatz-ID", null]);
                                                 continue;
                                             }
 
@@ -840,7 +804,7 @@ export class RealtimeServer {
                                             const existingLock = LockList.find({
                                                 driver: tableObj.driver,
                                                 table: tableObj.table,
-                                                id: recordId
+                                                id: recordId,
                                             });
 
                                             if (existingLock) {
@@ -854,7 +818,7 @@ export class RealtimeServer {
                                                         getGSID(),
                                                         "LOCK_DENIED",
                                                         `Datensatz ist bereits von '${existingLock.username}' seit ${existingLock.locktime} gesperrt.`,
-                                                        recordId
+                                                        recordId,
                                                     ]);
                                                 }
                                                 continue;
@@ -870,7 +834,7 @@ export class RealtimeServer {
                                                 table: tableObj.table,
                                                 id: recordId,
                                                 username: ws.data.username,
-                                                locktime: locktime
+                                                locktime: locktime,
                                             });
 
                                             const idPart = Array.isArray(recordId) ? recordId : [recordId];
@@ -882,7 +846,7 @@ export class RealtimeServer {
                                             driver: tableObj.driver,
                                             table: tableObj.table,
                                             id_name: tableObj.id_name,
-                                            rows: answerRows
+                                            rows: answerRows,
                                         };
 
                                         // State nur mitschicken, wenn es mindestens eine Ablehnung/Warnung gab
@@ -892,17 +856,18 @@ export class RealtimeServer {
                                     }
 
                                     // Antwort an den anfragenden Client senden
-                                    ws.send(JSON.stringify({
-                                        type: "DATA",
-                                        request_id: msg.request_id,
-                                        table_objects: answer_tables
-                                    }));
+                                    ws.send(
+                                        JSON.stringify({
+                                            type: "DATA",
+                                            request_id: msg.request_id,
+                                            table_objects: answer_tables,
+                                        }),
+                                    );
 
                                     // Alle anderen Clients über die neuen Sperren informieren
                                     if (hasNewLocks) {
                                         server.publish("app_group", JSON.stringify(this.getPublishLocksMessage()));
                                     }
-
                                 } else {
                                     // Keine gültige Anfrage
                                     answer.type = "ERROR";
@@ -943,23 +908,13 @@ export class RealtimeServer {
 
                                             if (!existingLock) {
                                                 // Sperre existiert nicht mehr (z.B. bereits abgelaufen oder schon freigegeben)
-                                                stateRows.push([
-                                                    getGSID(),
-                                                    "LOCK_NOT_FOUND",
-                                                    "Sperre existiert nicht mehr.",
-                                                    lockId
-                                                ]);
+                                                stateRows.push([getGSID(), "LOCK_NOT_FOUND", "Sperre existiert nicht mehr.", lockId]);
                                                 continue;
                                             }
 
                                             if (existingLock.username !== ws.data.username) {
                                                 // Sicherheitsprüfung: Fremde Sperren dürfen nicht aufgehoben werden
-                                                stateRows.push([
-                                                    getGSID(),
-                                                    "FORBIDDEN",
-                                                    `Sperre gehört Benutzer '${existingLock.username}' und kann nicht aufgehoben werden.`,
-                                                    lockId
-                                                ]);
+                                                stateRows.push([getGSID(), "FORBIDDEN", `Sperre gehört Benutzer '${existingLock.username}' und kann nicht aufgehoben werden.`, lockId]);
                                                 continue;
                                             }
 
@@ -973,7 +928,7 @@ export class RealtimeServer {
                                             driver: tableObj.driver,
                                             table: tableObj.table,
                                             id_name: "lock_id",
-                                            rows: releasedRows
+                                            rows: releasedRows,
                                         };
 
                                         if (stateRows.length > 1) {
@@ -982,11 +937,13 @@ export class RealtimeServer {
                                     }
 
                                     // Bestätigung an den anfragenden Client senden
-                                    ws.send(JSON.stringify({
-                                        type: "DATA",
-                                        request_id: msg.request_id,
-                                        table_objects: answer_tables
-                                    }));
+                                    ws.send(
+                                        JSON.stringify({
+                                            type: "DATA",
+                                            request_id: msg.request_id,
+                                            table_objects: answer_tables,
+                                        }),
+                                    );
 
                                     // Alle Clients über die freigegebenen Sperren informieren
                                     if (hasReleasedLocks) {
@@ -1052,32 +1009,17 @@ export class RealtimeServer {
                                             const existingLock = LockList.find({ gsid: lockId });
 
                                             if (!existingLock) {
-                                                stateRows.push([
-                                                    getGSID(),
-                                                    "LOCK_EXPIRED",
-                                                    "Die Sperre ist abgelaufen oder ungültig. Bitte erneut sperren.",
-                                                    recordId
-                                                ]);
+                                                stateRows.push([getGSID(), "LOCK_EXPIRED", "Die Sperre ist abgelaufen oder ungültig. Bitte erneut sperren.", recordId]);
                                                 continue;
                                             }
 
                                             if (existingLock.username !== ws.data.username) {
-                                                stateRows.push([
-                                                    getGSID(),
-                                                    "FORBIDDEN",
-                                                    `Datensatz ist von '${existingLock.username}' gesperrt.`,
-                                                    recordId
-                                                ]);
+                                                stateRows.push([getGSID(), "FORBIDDEN", `Datensatz ist von '${existingLock.username}' gesperrt.`, recordId]);
                                                 continue;
                                             }
 
                                             if (existingLock.driver !== driverid || existingLock.table !== table_object.table) {
-                                                stateRows.push([
-                                                    getGSID(),
-                                                    "LOCK_MISMATCH",
-                                                    "lock_id gehört nicht zu dieser Tabelle.",
-                                                    recordId
-                                                ]);
+                                                stateRows.push([getGSID(), "LOCK_MISMATCH", "lock_id gehört nicht zu dieser Tabelle.", recordId]);
                                                 continue;
                                             }
 
@@ -1091,7 +1033,7 @@ export class RealtimeServer {
                                             const cleanRows = stripColumnFromRows(validRows, "lock_id");
                                             clean_table_objects[obj_name] = {
                                                 ...table_object,
-                                                rows: cleanRows
+                                                rows: cleanRows,
                                             };
 
                                             if (drivers.indexOf(driverid) < 0) {
@@ -1104,7 +1046,7 @@ export class RealtimeServer {
                                             driver: driverid,
                                             table: table_object.table,
                                             id_name: table_object.id_name,
-                                            rows: validRows.length > 1 ? clean_table_objects[obj_name].rows : [stripColumnFromRows([headers], "lock_id")[0]]
+                                            rows: validRows.length > 1 ? clean_table_objects[obj_name].rows : [stripColumnFromRows([headers], "lock_id")[0]],
                                         };
 
                                         if (stateRows.length > 1) {
@@ -1130,12 +1072,12 @@ export class RealtimeServer {
                                                 hasMutatedData = true;
 
                                                 // Wenn die Projekt-Konfiguration (config.json) geändert wurde -> Treiber live neu laden!
-                                                if (driverid === "project_files") {
+                                                if (driverid === "APP") {
                                                     let configChanged = false;
                                                     const savedNames = Object.keys(clean_table_objects);
                                                     for (let t = 0; t < savedNames.length; t++) {
                                                         const tObj = clean_table_objects[savedNames[t]];
-                                                        if (tObj.driver === "project_files" && tObj.table === "config.json") {
+                                                        if (tObj.driver === "APP" && tObj.table === "config.json") {
                                                             configChanged = true;
                                                             break;
                                                         }
@@ -1150,17 +1092,20 @@ export class RealtimeServer {
                                                             driverRows.push([id, drv.name || id]);
                                                         });
 
-                                                        server.publish("app_group", JSON.stringify({
-                                                            type: "INITIAL_STATE",
-                                                            table_objects: {
-                                                                drivers: {
-                                                                    driver: "system",
-                                                                    table: "drivers",
-                                                                    id_name: "id",
-                                                                    rows: driverRows
-                                                                }
-                                                            }
-                                                        }));
+                                                        server.publish(
+                                                            "app_group",
+                                                            JSON.stringify({
+                                                                type: "INITIAL_STATE",
+                                                                table_objects: {
+                                                                    drivers: {
+                                                                        driver: "system",
+                                                                        table: "drivers",
+                                                                        id_name: "id",
+                                                                        rows: driverRows,
+                                                                    },
+                                                                },
+                                                            }),
+                                                        );
                                                     }
                                                 }
                                             } else {
@@ -1172,12 +1117,7 @@ export class RealtimeServer {
                                                         if (!answer_tables[tName].state) {
                                                             answer_tables[tName].state = [["gsid", "state", "message", "id"]];
                                                         }
-                                                        answer_tables[tName].state.push([
-                                                            getGSID(),
-                                                            "SAVE_ERROR",
-                                                            `Transaktion für Treiber '${driverid}' fehlgeschlagen.`,
-                                                            null
-                                                        ]);
+                                                        answer_tables[tName].state.push([getGSID(), "SAVE_ERROR", `Transaktion für Treiber '${driverid}' fehlgeschlagen.`, null]);
                                                     }
                                                 }
                                             }
@@ -1185,17 +1125,22 @@ export class RealtimeServer {
                                     }
 
                                     // 3. Antwort an den Client & Broadcasts an alle anderen
-                                    ws.send(JSON.stringify({
-                                        type: "DATA",
-                                        request_id: msg.request_id,
-                                        table_objects: answer_tables
-                                    }));
+                                    ws.send(
+                                        JSON.stringify({
+                                            type: "DATA",
+                                            request_id: msg.request_id,
+                                            table_objects: answer_tables,
+                                        }),
+                                    );
 
                                     if (hasMutatedData) {
-                                        server.publish("app_group", JSON.stringify({
-                                            type: "DATA_MUTATED",
-                                            table_objects: answer_tables
-                                        }));
+                                        server.publish(
+                                            "app_group",
+                                            JSON.stringify({
+                                                type: "DATA_MUTATED",
+                                                table_objects: answer_tables,
+                                            }),
+                                        );
                                     }
 
                                     if (hasReleasedLocks) {
@@ -1204,7 +1149,6 @@ export class RealtimeServer {
                                 }
                                 break;
                             }
-
 
                             // =================================================================
                             // 4. LÖSCH-OPERATION (Data Purge)
@@ -1249,12 +1193,7 @@ export class RealtimeServer {
                                             const recordId = extractRecordId(headers, currentRow, table_object.id_name);
 
                                             if (recordId === null) {
-                                                stateRows.push([
-                                                    getGSID(),
-                                                    "INVALID_ID",
-                                                    "Fehlende oder ungültige Datensatz-ID zum Löschen.",
-                                                    null
-                                                ]);
+                                                stateRows.push([getGSID(), "INVALID_ID", "Fehlende oder ungültige Datensatz-ID zum Löschen.", null]);
                                                 continue;
                                             }
 
@@ -1263,7 +1202,7 @@ export class RealtimeServer {
                                             const existingLock = LockList.find({
                                                 driver: driverid,
                                                 table: table_object.table,
-                                                id: recordId
+                                                id: recordId,
                                             });
 
                                             if (existingLock) {
@@ -1273,7 +1212,7 @@ export class RealtimeServer {
                                                         getGSID(),
                                                         "LOCK_DENIED",
                                                         `Löschen verweigert: Datensatz ist von '${existingLock.username}' seit ${existingLock.locktime} gesperrt.`,
-                                                        recordId
+                                                        recordId,
                                                     ]);
                                                     continue;
                                                 } else {
@@ -1290,7 +1229,7 @@ export class RealtimeServer {
                                             const cleanRows = stripColumnFromRows(validRows, "lock_id");
                                             clean_table_objects[obj_name] = {
                                                 ...table_object,
-                                                rows: cleanRows
+                                                rows: cleanRows,
                                             };
 
                                             if (drivers.indexOf(driverid) < 0) {
@@ -1303,9 +1242,7 @@ export class RealtimeServer {
                                             driver: driverid,
                                             table: table_object.table,
                                             id_name: table_object.id_name,
-                                            rows: validRows.length > 1
-                                                ? clean_table_objects[obj_name].rows
-                                                : [stripColumnFromRows([headers], "lock_id")[0]]
+                                            rows: validRows.length > 1 ? clean_table_objects[obj_name].rows : [stripColumnFromRows([headers], "lock_id")[0]],
                                         };
 
                                         if (stateRows.length > 1) {
@@ -1337,12 +1274,7 @@ export class RealtimeServer {
                                                         if (!answer_tables[tName].state) {
                                                             answer_tables[tName].state = [["gsid", "state", "message", "id"]];
                                                         }
-                                                        answer_tables[tName].state.push([
-                                                            getGSID(),
-                                                            "DELETE_ERROR",
-                                                            `Lösch-Transaktion für Treiber '${driverid}' fehlgeschlagen.`,
-                                                            null
-                                                        ]);
+                                                        answer_tables[tName].state.push([getGSID(), "DELETE_ERROR", `Lösch-Transaktion für Treiber '${driverid}' fehlgeschlagen.`, null]);
                                                     }
                                                 }
                                             }
@@ -1350,17 +1282,22 @@ export class RealtimeServer {
                                     }
 
                                     // 3. Antwort an den Client & Broadcasts an alle anderen
-                                    ws.send(JSON.stringify({
-                                        type: "DATA",
-                                        request_id: msg.request_id,
-                                        table_objects: answer_tables
-                                    }));
+                                    ws.send(
+                                        JSON.stringify({
+                                            type: "DATA",
+                                            request_id: msg.request_id,
+                                            table_objects: answer_tables,
+                                        }),
+                                    );
 
                                     if (hasMutatedData) {
-                                        server.publish("app_group", JSON.stringify({
-                                            type: "DATA_DELETED",
-                                            table_objects: answer_tables
-                                        }));
+                                        server.publish(
+                                            "app_group",
+                                            JSON.stringify({
+                                                type: "DATA_DELETED",
+                                                table_objects: answer_tables,
+                                            }),
+                                        );
                                     }
 
                                     if (hasReleasedLocks) {
@@ -1398,10 +1335,9 @@ export class RealtimeServer {
 
                     // Socket aus dem Set entfernen
                     this.openSockets.delete(ws);
-                }
-            }
+                },
+            },
         });
-
 
         // =================================================================
         // NEU: HINTERGRUND-AUFRÄUMPROZESS FÜR ABGELAUFENE SESSIONS
@@ -1445,7 +1381,6 @@ export class RealtimeServer {
         console.log(`Server läuft auf http://localhost:${this.port}`);
     }
 }
-
 
 // 4. AUSFÜHRUNG STARTEN
 const app = new RealtimeServer(3000);

@@ -67,7 +67,7 @@ export class SQLiteDriver extends DBDriver {
             /** @type {DataRows} */
             const menuRows = [
                 ["ID", "Tabelle", "Beschreibung"],
-                ...dbTables.map(row => [row[0], `📊 ${row[0]}`, `Echte Daten-Entität aus ${this.name}`])
+                ...dbTables.map(row => [row[0], `${row[0]}`, `Echte Daten-Entität aus ${this.name}`])
             ];
             return menuRows;
         }
@@ -178,9 +178,9 @@ export class SQLiteDriver extends DBDriver {
                 const updateStr = updateFields.map(col => `${col} = EXCLUDED.${col}`).join(", ");
 
                 const sql = `
-                INSERT INTO ${table_object.table} (${columnsStr}) 
+                INSERT INTO ${table_object.table} (${columnsStr})
                 VALUES (${placeholdersStr})
-                ON CONFLICT(${IDs.join(",")}) 
+                ON CONFLICT(${IDs.join(",")})
                 DO UPDATE SET ${updateStr}
             `;
 
@@ -206,7 +206,7 @@ export class SQLiteDriver extends DBDriver {
      * Löscht Datensätze aus einer oder mehreren Tabellen in einer einzigen Transaktion.
      * Unterstützt sowohl konkrete ID-Listen (id_name + ids) als auch Filterabfragen (quest).
      * Bei einem Fehler wird die gesamte Transaktion zurückgesetzt (Rollback).
-     * 
+     *
      * @param {Object<string,TableObject|QuestObject>} tables - Objekt mit Datentabellen od Datenbank Abfragen(Quest)
      * @param {string} driver_id - ID des Treibers
      * @returns {Promise<boolean>} true wenn mindestens ein Datensatz gelöscht wurde
@@ -399,8 +399,8 @@ export class SQLiteDriver extends DBDriver {
 
     /**
      * Erzeugt ein vollständiges SQLite CREATE TABLE Statement aus dem Schema.
-     * @param {Schema} schema 
-     * @param {string} objectName 
+     * @param {Schema} schema
+     * @param {string} objectName
      * @returns {string}
      */
     generateCreateTableSQL(schema, objectName) {
@@ -513,7 +513,7 @@ export class SQLiteDriver extends DBDriver {
 
     /**
      * Erzeugt die SQL-Definition für eine einzelne Spalte (z. B. "age INTEGER NOT NULL CHECK (age >= 18)")
-     * @param {Schema} schema 
+     * @param {Schema} schema
      * @param {PropertyType} prop - Das Property-Objekt aus dem Schema
      * @returns {string}
      */
@@ -584,7 +584,7 @@ export class SQLiteDriver extends DBDriver {
     /**
      * Führt eine intelligente Migration basierend auf dem Schema-Diff durch.
      * Gibt alle durchgeführten Änderungen im InfoData-Format zurück.
-     * 
+     *
      * @param {Schema} newSchema - Das neue Ziel-Schema
      * @param {Object<string,any>} options - Optionale Einstellungen (z. B. { dropRemovedTables: false })
      * @returns {Object<string,DataRows>} InfoData-Objekt mit der Tabelle "schema_changes"
@@ -773,8 +773,8 @@ export class SQLiteDriver extends DBDriver {
 
             // F) Neuen Schema-Zustand speichern
             this.db.run(
-                `INSERT INTO _info_schema_state (id, schema_json, updated_at) 
-             VALUES (1, ?, ?) 
+                `INSERT INTO _info_schema_state (id, schema_json, updated_at)
+             VALUES (1, ?, ?)
              ON CONFLICT(id) DO UPDATE SET schema_json = excluded.schema_json, updated_at = excluded.updated_at;`,
                 [newSchema.toString(), now]
             );
@@ -796,4 +796,3 @@ export class SQLiteDriver extends DBDriver {
 // if (changes.schema_changes.length > 1) {
 //     console.log("Datenbank erfolgreich migriert:", changes.schema_changes);
 // }
-
